@@ -1,9 +1,9 @@
 // Fiches : bâtiment (logements regroupés par étage) et logement (scan 3D, photos, infos, contacts…).
 import {
   STATUTS, TYPES, niveauNom, niveauxDe, etageLabel, typologie, titreLogement, nomBatiment,
-  fmtDate, fmtSurface, fmtTaille, compter, cmp, POI_CATS, fmtDistance,
+  fmtDate, fmtSurface, fmtTaille, compter, compterOccupation, cmp, POI_CATS, fmtDistance,
 } from './model.js';
-import { esc, icon, chip, barreStatuts, lightbox, chargerImages, boutonAgrandir, pastillePoi } from './ui.js';
+import { esc, icon, chip, tagOccupation, barreStatuts, lightbox, chargerImages, boutonAgrandir, pastillePoi } from './ui.js';
 import { afficherAcces, resumeAcces } from './acces.js';
 
 function galerie(photos) {
@@ -22,6 +22,7 @@ const ligne = (k, v) => (v === '' || v == null ? '' : `<div class="kv"><dt>${esc
 export function ficheBatiment(el, b, ctx) {
   const ls = ctx.store.logementsDe(b.id);
   const c = compter(ls);
+  const occ = compterOccupation(ls);
   const maxN = Math.max(b.etages || 0, ...ls.map((l) => niveauxDe(l).at(-1)));
   const minN = Math.min(0, ...ls.map((l) => l.etage || 0));
   const filtres = ctx.logementsFiltres(b.id);
@@ -37,6 +38,7 @@ export function ficheBatiment(el, b, ctx) {
         <i class="ubar" style="background:var(--st-${l.statut})"></i>
         <span class="u-l1"><b>${esc(l.porte || titreLogement(l, b))}</b>${chip(l.statut, { small: true, court: true })}</span>
         <span class="u-l2">${esc(info)}${(l.niveaux || 1) > 1 ? ` · ${esc(etageLabel(l))}` : ''}${l.scan ? `<span title="Scan 3D disponible">${icon('cube', 13)}</span>` : ''}</span>
+        ${l.occupation === 'disponible' ? `<span class="u-l3">${tagOccupation('disponible', { small: true })}</span>` : ''}
       </a>`;
     }).join('')}${traverse.map((l) => `<a class="unit ghost" href="#/l/${l.id}"><span class="meta">${icon('up', 13)} Suite ${esc(l.porte ? `du logement ${l.porte}` : `de : ${titreLogement(l, b).toLowerCase()}`)}</span></a>`).join('')}${!ici.length && !traverse.length ? '<span class="meta empty-floor">Aucun logement référencé</span>' : ''}</div></div>`;
   }
@@ -67,6 +69,7 @@ export function ficheBatiment(el, b, ctx) {
         <div class="sh">Répartition des statuts</div>
         ${barreStatuts(ls)}
         <div class="legend-inline">${STATUTS.filter((s) => c[s.id]).map((s) => `<span><span class="sw-c" style="background:${s.color}"></span>${esc(s.label)} <b>${c[s.id]}</b></span>`).join('')}</div>
+        ${occ.disponible + occ.occupe ? `<div class="meta small dispo-l">Disponibles à la location : <b>${occ.disponible}</b> sur ${ls.length}${occ.disponible + occ.occupe < ls.length ? ` · ${ls.length - occ.disponible - occ.occupe} non renseigné${ls.length - occ.disponible - occ.occupe > 1 ? 's' : ''}` : ''}</div>` : ''}
       </section>` : ''}
       <section>
         <div class="sh"><span>Logements par étage</span><a class="link" href="#/l/nouveau?b=${b.id}">${icon('plus', 14, 2.2)}Ajouter un logement</a></div>
@@ -135,7 +138,7 @@ export function ficheLogement(el, l, b, ctx, { scan: scanDirect = false } = {}) 
           ${boutonAgrandir()}<button type="button" class="iconbtn ghost sm" data-a="fermer" title="Fermer" aria-label="Fermer">${icon('x', 17)}</button>
         </div>
       </div>
-      <h2>${esc(titreLogement(l, b))}</h2>
+      <div class="h2-row"><h2>${esc(titreLogement(l, b))}</h2>${tagOccupation(l.occupation)}</div>
       <div class="meta">${esc(b.adresse?.label || '')}</div>
     </div>
     <dl class="facts">

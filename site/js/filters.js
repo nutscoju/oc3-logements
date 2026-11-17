@@ -1,7 +1,7 @@
 // Filtres : ils pilotent à la fois la carte et la liste.
-// Barre latérale : loyer, statut PMR, bouton « Tous les filtres ».
+// Barre latérale : loyer, occupation, statut PMR, bouton « Tous les filtres ».
 // Grand panneau : filtres généraux et critères d'accessibilité (bâtiment / logement).
-import { STATUTS, niveauNom, niveauxDe, norm, cmp, compter, POI_CATS } from './model.js';
+import { STATUTS, OCCUPATIONS, OCCUPATION, compterOccupation, niveauNom, niveauxDe, norm, cmp, compter, POI_CATS } from './model.js';
 import { esc, pastillePoi, icon, debounce } from './ui.js';
 import { criteresDe, okNiveau, exclusionsDe, cleEtat, cleSous, cleEquip } from './criteres.js';
 
@@ -33,6 +33,7 @@ export function filtresVides() {
   return {
     q: '', statuts: new Set(STATUTS.map((s) => s.id)), type: '', ville: '', etage: '', scan: '',
     loyer: { min: null, max: null }, // null = pas de borne : aucun filtre de loyer à l'ouverture
+    occupation: new Set(OCCUPATIONS.map((o) => o.id)), // disponible et occupé cochés à l'ouverture
     exclus: new Set(), // critères d'accessibilité décochés : tout est coché au départ
   };
 }
@@ -43,7 +44,7 @@ export function nbFiltresPanneau(f) {
   return (f.q ? 1 : 0) + ['type', 'ville', 'etage', 'scan'].filter((k) => f[k] !== '').length + f.exclus.size;
 }
 export function nbFiltresActifs(f) {
-  return nbFiltresPanneau(f) + (f.statuts.size < STATUTS.length ? 1 : 0) + (loyerBorne(f) ? 1 : 0);
+  return nbFiltresPanneau(f) + (f.statuts.size < STATUTS.length ? 1 : 0) + (loyerBorne(f) ? 1 : 0) + (f.occupation.size < OCCUPATIONS.length ? 1 : 0);
 }
 
 /** Bornes du curseur de loyer (arrondies à 50 €), d'après les logements renseignés. */
@@ -59,11 +60,12 @@ export function filtrer(store, f) {
   const q = norm(f.q).trim();
   const motsQ = q ? q.split(/\s+/) : [];
   const ex = f.exclus;
-  const filtreLogement = f.statuts.size < STATUTS.length || f.etage !== '' || f.scan !== '' || loyerBorne(f) || exclusionsDe('logement', ex) > 0;
+  const filtreLogement = f.statuts.size < STATUTS.length || f.occupation.size < OCCUPATIONS.length || f.etage !== '' || f.scan !== '' || loyerBorne(f) || exclusionsDe('logement', ex) > 0;
   const parBatiment = new Map();
   const batiments = [];
   const logements = [];
   const tousStatuts = []; // mêmes filtres sauf le statut : sert aux compteurs des cases de statut
+  const toutesOcc = []; // mêmes filtres sauf l'occupation : compteurs des cases d'occupation
 
   for (const b of store.batiments) {
     if (f.type && b.type !== f.type) continue;
@@ -80,13 +82,16 @@ export function filtrer(store, f) {
       }
       if (!okNiveau(l, 'logement', ex)) return false;
       if (motsQ.length) {
-        const t = texteB + ' ' + norm([l.porte, l.notes, `t${l.pieces}`, ...(l.infos || []).map((i) => `${i.label} ${i.valeur}`), ...(l.contacts || []).map((c) => `${c.role} ${c.nom}`)].join(' '));
+        const t = texteB + ' ' + norm([l.porte, l.notes, `t${l.pieces}`, OCCUPATION[l.occupation]?.label, ...(l.infos || []).map((i) => `${i.label} ${i.valeur}`), ...(l.contacts || []).map((c) => `${c.role} ${c.nom}`)].join(' '));
         if (!motsQ.every((m) => t.includes(m))) return false;
       }
       return true;
     });
-    tousStatuts.push(...base);
-    const ls = base.filter((l) => f.statuts.has(l.statut));
+    const okStatut = (l) => f.statuts.has(l.statut);
+    const okOcc = (l) => !l.occupation || f.occupation.has(l.occupation); // non renseignée : toujours affiché
+    tousStatuts.push(...base.filter(okOcc));
+    toutesOcc.push(...base.filter(okStatut));
+    const ls = base.filter((l) => okStatut(l) && okOcc(l));
     const total = store.logementsDe(b.id).length;
     const videOk = total === 0 && !filtreLogement && (!motsQ.length || motsQ.every((m) => texteB.includes(m)));
     if (ls.length || videOk) {
@@ -95,10 +100,10 @@ export function filtrer(store, f) {
       logements.push(...ls);
     }
   }
-  return { batiments, logements, parBatiment, compte: compter(logements), compteStatuts: compter(tousStatuts) };
+  return { batiments, logements, parBatiment, compte: compter(logements), compteStatuts: compter(tousStatuts), compteOccupation: compterOccupation(toutesOcc) };
 }
 
-// ---------------------------------------------------------------- barre latérale : loyer, statut, bouton du panneau
+// ---------------------------------------------------------------- barre latérale : loyer, occupation, statut, bouton du panneau
 const fmtEuros = (v) => `${Number(v).toLocaleString('fr-FR')} €`;
 
 export function renderFiltres(el, store, f, onChange, { ouvrirPanneau } = {}) {
@@ -115,6 +120,10 @@ export function renderFiltres(el, store, f, onChange, { ouvrirPanneau } = {}) {
       <div class="range-v"><span data-vmin></span><span data-vmax></span></div>
       <div class="meta small">Les logements sans loyer renseigné restent affichés.</div>
     </div>` : ''}
+    <div class="sec">
+      <div class="sec-h"><span>Occupation</span></div>
+      <ul class="checklist">${OCCUPATIONS.map((o) => `<li><label class="chk"><input type="checkbox" data-occ="${o.id}"${f.occupation.has(o.id) ? ' checked' : ''}><span class="occ-dot o-${o.id}"></span><span class="t">${esc(o.label)} <span class="meta">· ${esc(o.desc.toLowerCase())}</span></span><span class="n" data-n="${o.id}"></span></label></li>`).join('')}</ul>
+    </div>
     <div class="sec">
       <div class="sec-h"><span>Statut PMR</span><button type="button" class="link" data-tous>${tous ? 'Tout désélectionner' : 'Tout sélectionner'}</button></div>
       <ul class="checklist">${STATUTS.map((s) => `<li><label class="chk"><input type="checkbox" data-statut="${s.id}"${f.statuts.has(s.id) ? ' checked' : ''}><span class="sw-c" style="background:${s.color}"></span><span class="t">${esc(s.label)}</span><span class="n" data-n="${s.id}"></span></label></li>`).join('')}</ul>
@@ -150,6 +159,12 @@ export function renderFiltres(el, store, f, onChange, { ouvrirPanneau } = {}) {
     appliquer();
   };
   el.onchange = (e) => {
+    const o = e.target.closest('[data-occ]');
+    if (o) {
+      if (o.checked) f.occupation.add(o.dataset.occ); else f.occupation.delete(o.dataset.occ);
+      onChange();
+      return;
+    }
     const c = e.target.closest('[data-statut]');
     if (!c) return;
     if (c.checked) f.statuts.add(c.dataset.statut); else f.statuts.delete(c.dataset.statut);
@@ -186,7 +201,7 @@ export function majNbPanneau(el, f) {
   b.hidden = !n;
 }
 
-/** Met à jour les compteurs affichés à côté des statuts. */
+/** Met à jour les compteurs affichés à côté des statuts et des cases d'occupation. */
 export function majCompteurs(el, compte) {
   el.querySelectorAll('[data-n]').forEach((n) => (n.textContent = compte[n.dataset.n] || 0));
 }

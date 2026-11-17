@@ -1,5 +1,5 @@
 // Petits utilitaires d'interface : échappement, icônes, pastilles, toasts, confirmation, visionneuse photo.
-import { STATUT, STATUTS, compter } from './model.js';
+import { STATUT, STATUTS, OCCUPATION, compter } from './model.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -82,6 +82,13 @@ export function chip(statut, { small = false, court = false } = {}) {
   const s = STATUT[statut];
   if (!s) return '<span class="chip">—</span>';
   return `<span class="chip st-${s.id}${small ? ' sm' : ''}" title="${esc(s.label)}"><i></i>${esc(court ? s.court : s.label)}</span>`;
+}
+
+/** Pastille d'occupation (contour arrondi, pour ne pas la confondre avec les statuts PMR). Rien si non renseignée. */
+export function tagOccupation(occ, { small = false } = {}) {
+  const o = OCCUPATION[occ];
+  if (!o) return '';
+  return `<span class="occ occ-${o.id}${small ? ' sm' : ''}" title="${esc(`${o.label} : ${o.desc.toLowerCase()}`)}"><i></i>${esc(o.label)}</span>`;
 }
 
 /** Anneau découpé selon la part de chaque statut (marqueur de carte, cartes de liste). */

@@ -411,10 +411,6 @@
         {
           "label": "Stationnement",
           "valeur": "Place adaptée n° 3"
-        },
-        {
-          "label": "Occupation",
-          "valeur": "Occupé"
         }
       ],
       "contacts": [
@@ -492,7 +488,8 @@
           }
         }
       },
-      "loyer": 640
+      "loyer": 640,
+      "occupation": "occupe"
     },
     {
       "id": "l-hort-a02",
@@ -549,7 +546,8 @@
           "infos": {}
         }
       },
-      "loyer": 450
+      "loyer": 450,
+      "occupation": "occupe"
     },
     {
       "id": "l-hort-b11",
@@ -645,7 +643,8 @@
           "infos": {}
         }
       },
-      "loyer": 640
+      "loyer": 640,
+      "occupation": "disponible"
     },
     {
       "id": "l-hort-b12",
@@ -729,7 +728,8 @@
           }
         }
       },
-      "loyer": 440
+      "loyer": 440,
+      "occupation": "disponible"
     },
     {
       "id": "l-hort-c21",
@@ -780,7 +780,8 @@
           "infos": {}
         }
       },
-      "loyer": 740
+      "loyer": 740,
+      "occupation": "occupe"
     },
     {
       "id": "l-hort-c22",
@@ -816,7 +817,8 @@
           "infos": {}
         }
       },
-      "loyer": null
+      "loyer": null,
+      "occupation": null
     },
     {
       "id": "l-hort-d31",
@@ -896,7 +898,8 @@
           }
         }
       },
-      "loyer": 610
+      "loyer": 610,
+      "occupation": "occupe"
     },
     {
       "id": "l-hort-e41",
@@ -935,7 +938,8 @@
           "infos": {}
         }
       },
-      "loyer": 620
+      "loyer": 620,
+      "occupation": "disponible"
     },
     {
       "id": "l-hort-e42",
@@ -971,7 +975,8 @@
           "infos": {}
         }
       },
-      "loyer": 320
+      "loyer": 320,
+      "occupation": "occupe"
     },
     {
       "id": "l-lanester",
@@ -1016,10 +1021,6 @@
         {
           "label": "Salle d'eau",
           "valeur": "Douche à l'italienne"
-        },
-        {
-          "label": "Occupation",
-          "valeur": "Occupé"
         }
       ],
       "contacts": [
@@ -1096,7 +1097,8 @@
           "infos": {}
         }
       },
-      "loyer": 800
+      "loyer": 800,
+      "occupation": "occupe"
     },
     {
       "id": "l-ker-1",
@@ -1169,7 +1171,8 @@
           "infos": {}
         }
       },
-      "loyer": 470
+      "loyer": 470,
+      "occupation": "disponible"
     },
     {
       "id": "l-ker-2",
@@ -1249,7 +1252,8 @@
           }
         }
       },
-      "loyer": 590
+      "loyer": 590,
+      "occupation": "occupe"
     },
     {
       "id": "l-ker-3",
@@ -1290,7 +1294,8 @@
           "infos": {}
         }
       },
-      "loyer": 600
+      "loyer": 600,
+      "occupation": "disponible"
     },
     {
       "id": "l-ker-4",
@@ -1331,7 +1336,8 @@
           "infos": {}
         }
       },
-      "loyer": 440
+      "loyer": 440,
+      "occupation": "occupe"
     },
     {
       "id": "l-henne",
@@ -1423,7 +1429,8 @@
           }
         }
       },
-      "loyer": 930
+      "loyer": 930,
+      "occupation": "occupe"
     },
     {
       "id": "l-mou-01",
@@ -1507,7 +1514,8 @@
           }
         }
       },
-      "loyer": 450
+      "loyer": 450,
+      "occupation": "disponible"
     },
     {
       "id": "l-mou-02",
@@ -1592,7 +1600,8 @@
           }
         }
       },
-      "loyer": 630
+      "loyer": 630,
+      "occupation": "occupe"
     },
     {
       "id": "l-mou-11",
@@ -1665,7 +1674,8 @@
           }
         }
       },
-      "loyer": 600
+      "loyer": 600,
+      "occupation": "occupe"
     },
     {
       "id": "l-mou-21",
@@ -1717,7 +1727,8 @@
           }
         }
       },
-      "loyer": null
+      "loyer": null,
+      "occupation": null
     },
     {
       "id": "l-mou-22",
@@ -1753,7 +1764,8 @@
           "infos": {}
         }
       },
-      "loyer": 450
+      "loyer": 450,
+      "occupation": "disponible"
     },
     {
       "id": "l-portlouis",
@@ -1815,7 +1827,8 @@
           "infos": {}
         }
       },
-      "loyer": null
+      "loyer": null,
+      "occupation": "occupe"
     }
   ]
 }

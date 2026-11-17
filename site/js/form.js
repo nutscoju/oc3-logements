@@ -1,7 +1,7 @@
 // Formulaires d'ajout / modification (bâtiment, logement).
 // Les fichiers choisis restent en mémoire jusqu'à « Enregistrer », puis passent par store.putFile()
 // (IndexedDB en phase 1, R2 en phase 2).
-import { STATUTS, STATUT, TYPES, niveauNom, nomBatiment, cmp, fmtTaille, aujourdHui, uid } from './model.js';
+import { STATUTS, STATUT, OCCUPATIONS, OCCUPATION, TYPES, niveauNom, nomBatiment, cmp, fmtTaille, aujourdHui, uid } from './model.js';
 import { esc, icon, toast, confirmer, chargerImages, boutonAgrandir } from './ui.js';
 import { autocomplete, inverse } from './geocode.js';
 import { createMiniMap } from './map.js';
@@ -183,17 +183,18 @@ export function formBatiment(el, b, ctx, params = {}) {
 }
 
 // ---------------------------------------------------------------- logement
-const SUGGESTIONS = ['Accès', 'Largeur des portes', 'Salle d’eau', 'Cuisine', 'Stationnement', 'Occupation', 'Travaux', 'Fin prévue'];
+const SUGGESTIONS = ['Accès', 'Largeur des portes', 'Salle d’eau', 'Cuisine', 'Stationnement', 'Travaux', 'Fin prévue', 'Disponible à partir du'];
 
 export function formLogement(el, l, ctx, params = {}) {
   const existe = !!l;
   const d = l ? clone(l) : {
     batimentId: params.b || '', etage: 0, niveaux: 1, porte: '', pieces: null, surface: null, statut: 'projet',
-    photos: [], scan: null, infos: [], contacts: [], documents: [], historique: [], notes: '', loyer: null, acc: {},
+    photos: [], scan: null, infos: [], contacts: [], documents: [], historique: [], notes: '', loyer: null, occupation: null, acc: {},
   };
   // Phase 2 : l'extension SketchUp ouvrira #/l/nouveau?b=…&scan=<url du scan envoyé>
   if (!existe && params.scan) d.scan = { src: params.scan, nom: params.scan.split('/').pop(), format: 'glb', date: aujourdHui(), note: 'Envoyé depuis SketchUp' };
   const statutInit = l?.statut;
+  const occInit = l?.occupation || null;
   const attente = creerAttente();
   const bats = ctx.store.batiments.slice().sort((a, b) => cmp(nomBatiment(a), nomBatiment(b)));
 
@@ -230,6 +231,11 @@ export function formLogement(el, l, ctx, params = {}) {
           <div class="sh">Statut PMR *</div>
           <div class="stpick" role="radiogroup">${STATUTS.map((s) => `<label class="${d.statut === s.id ? 'on' : ''}"><input type="radio" name="lStatut" value="${s.id}"${d.statut === s.id ? ' checked' : ''}><i style="background:${s.color}"></i>${esc(s.label)}</label>`).join('')}</div>
         </section>
+        <section>
+          <div class="sh">Occupation</div>
+          <div class="stpick c3" id="lOcc" role="radiogroup">${[...OCCUPATIONS.map((o) => [o.id, o.label]), ['', 'Non renseigné']].map(([v, t]) => `<label class="${(d.occupation || '') === v ? 'on' : ''}"><input type="radio" name="lOcc" value="${v}"${(d.occupation || '') === v ? ' checked' : ''}>${v ? `<i class="occ-dot o-${v}"></i>` : ''}${esc(t)}</label>`).join('')}</div>
+          <div class="meta small" style="margin-top:6px">Disponible : à louer. Occupé : déjà loué pour le moment.</div>
+        </section>
         <section><div class="sh"><span>Accessibilité du logement</span><span class="meta small">Parking privé compris</span></div><div class="ae" id="lAcces"></div></section>
         <section>
           <div class="sh">Scan 3D</div>
@@ -254,6 +260,9 @@ export function formLogement(el, l, ctx, params = {}) {
   $('.stpick').addEventListener('change', (e) => {
     d.statut = e.target.value;
     $('.stpick').querySelectorAll('label').forEach((x) => x.classList.toggle('on', x.querySelector('input').checked));
+  });
+  $('#lOcc').addEventListener('change', () => {
+    $('#lOcc').querySelectorAll('label').forEach((x) => x.classList.toggle('on', x.querySelector('input').checked));
   });
 
   // scan
@@ -334,6 +343,7 @@ export function formLogement(el, l, ctx, params = {}) {
     d.surface = $('#lSurf').value === '' ? null : +$('#lSurf').value;
     d.pieces = $('#lPieces').value === '' ? null : +$('#lPieces').value;
     d.loyer = $('#lLoyer').value === '' ? null : Math.round(+$('#lLoyer').value);
+    d.occupation = el.querySelector('input[name="lOcc"]:checked')?.value || null;
     nettoyerAcces(d.acc);
     d.notes = $('#lNotes').value.trim();
     d.infos = d.infos.filter((x) => x.label.trim() || x.valeur.trim());
@@ -341,6 +351,7 @@ export function formLogement(el, l, ctx, params = {}) {
     d.historique = d.historique.filter((x) => x.libelle.trim());
     if (!existe) d.historique.push({ date: aujourdHui(), libelle: 'Fiche créée' });
     else if (statutInit !== d.statut) d.historique.push({ date: aujourdHui(), libelle: `Statut : ${STATUT[statutInit]?.label} → ${STATUT[d.statut].label}` });
+    if (existe && occInit !== d.occupation) d.historique.push({ date: aujourdHui(), libelle: `Occupation : ${OCCUPATION[occInit]?.label || 'non renseignée'} → ${OCCUPATION[d.occupation]?.label || 'non renseignée'}` });
     try {
       const btn = el.querySelector('button[type=submit]');
       btn.disabled = true;

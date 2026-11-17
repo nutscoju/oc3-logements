@@ -6,7 +6,7 @@
 // =============================================================================
 import { createStore } from './store.js';
 import {
-  STATUT, STATUTS, TYPES, POI_CATS, POI_CAT, niveauNom, niveauxDe, etageLabel, typologie, titreLogement,
+  STATUT, STATUTS, OCCUPATION, compterOccupation, TYPES, POI_CATS, POI_CAT, niveauNom, niveauxDe, etageLabel, typologie, titreLogement,
   nomBatiment, niveauxBatiment, fmtDate, fmtSurface, fmtDistance, fmtTaille, cmp, compter, rueDe,
 } from './model.js';
 import { criteresDe } from './criteres.js';
@@ -163,12 +163,14 @@ async function rubriques(ctx) {
       ['Bâtiment', b.nom ? esc(b.nom) : ''], ['Adresse', esc(b.adresse?.label || '')], ['Type de bâtiment', esc(`${TYPES[b.type] || ''} · ${niveauxBatiment(b)}`)],
       ['Logement', esc(`${l.porte || titreLogement(l, b)}${(l.niveaux || 1) > 1 ? ` · ${typologie(l)} sur ${l.niveaux} niveaux` : ''}`)],
       ['Loyer charges comprises', typeof l.loyer === 'number' ? `${euros(l.loyer)} par mois` : 'Non renseigné'],
+      ['Occupation', OCCUPATION[l.occupation] ? `${OCCUPATION[l.occupation].label} (${OCCUPATION[l.occupation].desc.toLowerCase()})` : 'Non renseignée'],
       ['Coordonnées GPS', `${b.lat.toFixed(5)}, ${b.lon.toFixed(5)}`], ['Référence', esc(l.id.toUpperCase())], ['Dernière mise à jour', esc(fmtDate(l.majLe))],
     ]));
   } else {
     const loyers = ls.map((x) => x.loyer).filter((x) => typeof x === 'number');
     ajouter('ident', 'Identification', kv([
       ['Nom', esc(b.nom || '')], ['Adresse', esc(b.adresse?.label || '')], ['Niveaux', esc(niveauxBatiment(b))],
+      ['Logements disponibles', `${compterOccupation(ls).disponible} sur ${ls.length}`],
       ['Loyers charges comprises', loyers.length ? `${euros(Math.min(...loyers))} à ${euros(Math.max(...loyers))} par mois` : 'Non renseignés'],
       ['Coordonnées GPS', `${b.lat.toFixed(5)}, ${b.lon.toFixed(5)}`], ['Référence', esc(b.id.toUpperCase())], ['Dernière mise à jour', esc(fmtDate(b.majLe))],
     ]));
@@ -210,7 +212,7 @@ async function rubriques(ctx) {
   // logements du bâtiment
   if (type === 'b') {
     const tri = ls.slice().sort((x, y) => (y.etage || 0) - (x.etage || 0) || cmp(x.porte, y.porte));
-    ajouter('logements', 'Logements', tri.length ? `<table class="t"><thead><tr><th>Étage</th><th>Logement</th><th>Typologie</th><th style="text-align:right">Surface</th><th style="text-align:right">Loyer CC</th><th>Statut</th><th>Scan 3D</th></tr></thead><tbody>${tri.map((x) => `<tr><td>${esc(etageLabel(x))}</td><td>${esc(x.porte || titreLogement(x, b))}</td><td>${esc(typologie(x))}</td><td class="n">${esc(fmtSurface(x.surface))}</td><td class="n">${euros(x.loyer) || '—'}</td><td>${statutHtml(x.statut)}</td><td>${x.scan ? 'Oui' : '—'}</td></tr>`).join('')}</tbody></table>` : vide('Aucun logement référencé.'), `${tri.length} logement${tri.length > 1 ? 's' : ''}`);
+    ajouter('logements', 'Logements', tri.length ? `<table class="t"><thead><tr><th>Étage</th><th>Logement</th><th>Typologie</th><th style="text-align:right">Surface</th><th style="text-align:right">Loyer CC</th><th>Occupation</th><th>Statut</th><th>Scan 3D</th></tr></thead><tbody>${tri.map((x) => `<tr><td>${esc(etageLabel(x))}</td><td>${esc(x.porte || titreLogement(x, b))}</td><td>${esc(typologie(x))}</td><td class="n">${esc(fmtSurface(x.surface))}</td><td class="n">${euros(x.loyer) || '—'}</td><td>${esc(OCCUPATION[x.occupation]?.label || '—')}</td><td>${statutHtml(x.statut)}</td><td>${x.scan ? 'Oui' : '—'}</td></tr>`).join('')}</tbody></table>` : vide('Aucun logement référencé.'), `${tri.length} logement${tri.length > 1 ? 's' : ''}`);
   }
 
   ajouter('proximite', 'Commerces et services à proximité', proximite(carte && carte.pois), `rayon ${RAYON} m, à vol d’oiseau`);
@@ -264,10 +266,10 @@ function faitsDe(ctx) {
   const { type, l, b, store } = ctx;
   if (type === 'l') {
     return faits([['Statut', esc(STATUT[l.statut]?.label || '')], ['Étage', esc(etageLabel(l))], ['Typologie', esc(typologie(l))], ['Surface', esc(fmtSurface(l.surface))],
-      ['Pièces', esc(l.pieces ?? '')], ['Loyer CC', euros(l.loyer)], ['Bâtiment', esc(`${TYPES[b.type] || ''} ${b.etages ? `R+${b.etages}` : 'plain-pied'}`)], ['Ascenseur', b.ascenseur ? 'Oui' : 'Non']]);
+      ['Occupation', esc(OCCUPATION[l.occupation]?.label || '')], ['Loyer CC', euros(l.loyer)], ['Bâtiment', esc(`${TYPES[b.type] || ''} ${b.etages ? `R+${b.etages}` : 'plain-pied'}`)], ['Ascenseur', b.ascenseur ? 'Oui' : 'Non']]);
   }
   const c = compter(store.logementsDe(b.id));
-  return faits([['Type', esc(TYPES[b.type] || '')], ['Niveaux', esc(b.etages ? `R+${b.etages}` : 'Plain-pied')], ['Ascenseur', b.ascenseur ? 'Oui' : 'Non'], ['Logements', String(store.logementsDe(b.id).length)],
+  return faits([['Type', esc(TYPES[b.type] || '')], ['Niveaux', esc(b.etages ? `R+${b.etages}` : 'Plain-pied')], ['Ascenseur', b.ascenseur ? 'Oui' : 'Non'], ['Logements', (() => { const ls = store.logementsDe(b.id), d = compterOccupation(ls).disponible; return `${ls.length}${d ? ` dont ${d} disponible${d > 1 ? 's' : ''}` : ''}`; })()],
     ...STATUTS.map((s) => [s.label, String(c[s.id])])]);
 }
 const sectionHtml = (r, i, numeros = true) => `<section class="r-sec" data-sec="${r.id}"><h2>${numeros ? `<span class="num">${String(i + 1).padStart(2, '0')}</span>` : ''}<span>${esc(r.titre)}</span>${r.compl ? `<span class="compl">${esc(r.compl)}</span>` : ''}</h2>${r.html}</section>`;

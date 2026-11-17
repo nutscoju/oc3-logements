@@ -34,6 +34,9 @@ CREATE TABLE IF NOT EXISTS logements (
   pieces      INTEGER,
   surface     REAL,
   statut      TEXT NOT NULL CHECK (statut IN ('adapte', 'travaux', 'projet', 'non_adapte')),
+  occupation  TEXT CHECK (occupation IN ('disponible', 'occupe')),  -- NULL = non renseignée ; disponible = à louer
+  loyer       INTEGER,                           -- € par mois, charges comprises (NULL = non renseigné)
+  acc         TEXT NOT NULL DEFAULT '{}',        -- JSON : critères d'accessibilité (format en tête de site/js/criteres.js)
   infos       TEXT NOT NULL DEFAULT '[]',        -- JSON [{label, valeur}] : champs génériques, à structurer plus tard
   contacts    TEXT NOT NULL DEFAULT '[]',        -- JSON [{role, nom, tel, email}] : pas d'identité d'occupant
   notes       TEXT,
@@ -43,6 +46,7 @@ CREATE TABLE IF NOT EXISTS logements (
 );
 CREATE INDEX IF NOT EXISTS idx_log_bat ON logements (batiment_id);
 CREATE INDEX IF NOT EXISTS idx_log_statut ON logements (statut);
+CREATE INDEX IF NOT EXISTS idx_log_occupation ON logements (occupation);
 
 -- Photos, scans et documents : le fichier est dans R2, la ligne décrit le fichier.
 CREATE TABLE IF NOT EXISTS fichiers (

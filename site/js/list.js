@@ -1,6 +1,6 @@
 // Vue liste : tableau triable des logements (cartes empilées sur téléphone) + export CSV.
-import { STATUT, typologie, etageLabel, nomBatiment, rueDe, fmtSurface, fmtDate, cmp, TYPES } from './model.js';
-import { esc, icon, chip } from './ui.js';
+import { STATUT, OCCUPATION, typologie, etageLabel, nomBatiment, rueDe, fmtSurface, fmtDate, cmp, TYPES } from './model.js';
+import { esc, icon, chip, tagOccupation } from './ui.js';
 
 const COLS = [
   { k: 'statut', label: 'Statut', val: (r) => (r.l ? STATUT[r.l.statut]?.ordre ?? 9 : 9) },
@@ -10,6 +10,7 @@ const COLS = [
   { k: 'etage', label: 'Étage', val: (r) => (r.l ? r.l.etage ?? 0 : -99), num: true },
   { k: 'surface', label: 'Surface', val: (r) => (r.l ? r.l.surface || 0 : 0), num: true },
   { k: 'loyer', label: 'Loyer CC', val: (r) => (r.l && typeof r.l.loyer === 'number' ? r.l.loyer : -1), num: true },
+  { k: 'occupation', label: 'Occupation', val: (r) => (r.l ? OCCUPATION[r.l.occupation]?.ordre ?? 2 : 3), num: true },
   { k: 'ascenseur', label: 'Ascenseur', val: (r) => (r.b.ascenseur ? 1 : 0), num: true },
   { k: 'scan', label: 'Scan 3D', val: (r) => (r.l && r.l.scan ? 1 : 0), num: true },
   { k: 'maj', label: 'Mis à jour', val: (r) => (r.l ? r.l.majLe : r.b.majLe) || '' },
@@ -52,6 +53,7 @@ export function renderListe(el, res, tri, { onSort, onOpen, onExport }) {
       <td data-label="Étage">${l ? esc(etageLabel(l)) : ''}</td>
       <td data-label="Surface" class="num">${l ? esc(fmtSurface(l.surface)) : ''}</td>
       <td data-label="Loyer CC" class="num">${l && typeof l.loyer === 'number' ? `${l.loyer.toLocaleString('fr-FR')} €` : '<span class="meta">—</span>'}</td>
+      <td data-label="Occupation">${l && l.occupation ? tagOccupation(l.occupation, { small: true }) : '<span class="meta">—</span>'}</td>
       <td data-label="Ascenseur">${b.ascenseur ? `<span class="yes">${icon('check', 15, 2.4)} Oui</span>` : '<span class="meta">Non</span>'}</td>
       <td data-label="Scan 3D">${l && l.scan ? `<span class="yes">${icon('cube', 15, 2)} Oui</span>` : '<span class="meta">—</span>'}</td>
       <td data-label="Mis à jour" class="meta">${esc(fmtDate(l ? l.majLe : b.majLe))}</td>
@@ -82,11 +84,11 @@ export function renderListe(el, res, tri, { onSort, onOpen, onExport }) {
 }
 
 export function exporterCSV(rows) {
-  const entetes = ['Statut', 'Porte', 'Typologie', 'Surface (m²)', 'Loyer CC (€)', 'Étage', 'Bâtiment', 'Type', 'Adresse', 'Ville', 'Ascenseur', 'Scan 3D', 'Latitude', 'Longitude', 'Mis à jour'];
+  const entetes = ['Statut', 'Porte', 'Typologie', 'Surface (m²)', 'Loyer CC (€)', 'Occupation', 'Étage', 'Bâtiment', 'Type', 'Adresse', 'Ville', 'Ascenseur', 'Scan 3D', 'Latitude', 'Longitude', 'Mis à jour'];
   const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const lignesCsv = rows.map(({ b, l }) => [
     l ? STATUT[l.statut]?.label : '', l?.porte, l ? typologie(l) : '', l?.surface != null ? String(l.surface).replace('.', ',') : '', l && typeof l.loyer === 'number' ? l.loyer : '',
-    l ? etageLabel(l) : '', nomBatiment(b), TYPES[b.type], b.adresse?.label, b.adresse?.ville,
+    l ? OCCUPATION[l.occupation]?.label || '' : '', l ? etageLabel(l) : '', nomBatiment(b), TYPES[b.type], b.adresse?.label, b.adresse?.ville,
     b.ascenseur ? 'Oui' : 'Non', l?.scan ? 'Oui' : 'Non', b.lat, b.lon, l ? l.majLe : b.majLe,
   ].map(q).join(';'));
   const csv = '﻿' + [entetes.map(q).join(';'), ...lignesCsv].join('\r\n');

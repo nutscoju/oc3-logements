@@ -8,6 +8,18 @@ export const STATUTS = [
 ];
 export const STATUT = Object.fromEntries(STATUTS.map((s, i) => [s.id, { ...s, ordre: i }]));
 
+// Occupation du logement : disponible = à louer, occupé = déjà loué pour le moment. Absent (null) = non renseigné.
+export const OCCUPATIONS = [
+  { id: 'disponible', label: 'Disponible', desc: 'À louer' },
+  { id: 'occupe', label: 'Occupé', desc: 'Déjà loué' },
+];
+export const OCCUPATION = Object.fromEntries(OCCUPATIONS.map((o, i) => [o.id, { ...o, ordre: i }]));
+export function compterOccupation(logements) {
+  const c = { disponible: 0, occupe: 0 };
+  for (const l of logements) if (c[l.occupation] != null) c[l.occupation]++;
+  return c;
+}
+
 export const TYPES = { maison: 'Maison', immeuble: 'Immeuble' };
 
 // Commerces et services (données OpenStreetMap présentes dans les tuiles, couche « poi », champ subclass)

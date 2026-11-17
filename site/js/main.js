@@ -263,7 +263,7 @@ function renderListeVue() {
 function rafraichir() {
   etat.res = filtrer(store, etat.filtres);
   const r = etat.res;
-  majCompteurs($('#filtres'), r.compteStatuts);
+  majCompteurs($('#filtres'), { ...r.compteStatuts, ...r.compteOccupation });
   majNbPanneau($('#filtres'), etat.filtres);
   if ($('#dlgFiltres').open) majPanneau($('#dlgFiltres'), etat.filtres, r.logements.length);
   carte?.setData(r);
@@ -278,11 +278,12 @@ function rafraichir() {
   $('#btnFiltresN').hidden = !n;
   $('#resultats').innerHTML = r.batiments.length ? r.batiments.map((b) => {
     const ls = r.parBatiment.get(b.id) || [];
+    const nd = ls.filter((l) => l.occupation === 'disponible').length;
     const ad = b.nom ? `${rueDe(b)}, ${b.adresse?.ville || ''}` : b.adresse?.ville || '';
     return `<a class="bcard${b.id === etat.selection ? ' sel' : ''}" href="#/b/${b.id}" data-id="${b.id}">
       <b class="ell">${esc(nomBatiment(b))}</b><span class="ad ell">${esc(ad)}</span>
       ${ls.length ? barreStatuts(ls) : '<div class="stackbar"></div>'}
-      <span class="mt">${esc(TYPES[b.type])} · ${esc(niveauxBatiment(b))} · ${ls.length} logement${ls.length > 1 ? 's' : ''}</span>
+      <span class="mt">${esc(TYPES[b.type])} · ${esc(niveauxBatiment(b))} · ${ls.length} logement${ls.length > 1 ? 's' : ''}${nd ? ` · ${nd} disponible${nd > 1 ? 's' : ''}` : ''}</span>
     </a>`;
   }).join('') : '<div class="empty">Aucun bâtiment ne correspond aux filtres.<br><button type="button" class="link" data-a="reset">Réinitialiser les filtres</button></div>';
 
