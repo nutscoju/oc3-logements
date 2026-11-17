@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OC³ / 3CO Logements · pistes de logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --navy: #0f1b2d; --blue: #1f6feb; --green: #16a34a; --mut: #5b6576; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #eceef2; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color: #111827; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 28px 24px 70px; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
+  .top h1 { margin: 0 0 4px; font-size: 22px; font-weight: 650; }
+  .top p { margin: 0; color: #4b5563; }
+  .seg { display: inline-flex; padding: 3px; gap: 2px; background: #fff; border: 1px solid #d6dae1; border-radius: 9px; }
+  .seg button { height: 34px; padding: 0 16px; border: 0; border-radius: 7px; background: none; font: 600 14px "Manrope", sans-serif; color: #4b5563; cursor: pointer; }
+  .seg button.on { background: var(--navy); color: #fff; }
+  .seg sup, .n sup { font-size: .55em; vertical-align: .75em; line-height: 0; margin-left: .04em; }
+
+  .card { background: #fff; border-radius: 14px; box-shadow: 0 8px 26px rgba(15, 23, 42, .08); margin-bottom: 26px; overflow: hidden; }
+  .card-h { display: flex; align-items: baseline; gap: 12px; padding: 16px 20px 0; }
+  .card-h .k { width: 30px; height: 30px; border-radius: 7px; background: var(--navy); color: #fff; display: grid; place-items: center; font-weight: 700; align-self: center; flex: none; }
+  .card-h h2 { margin: 0; font: 700 17px "Manrope", sans-serif; }
+  .card-h span { color: #4b5563; }
+  .grid { display: grid; grid-template-columns: 1.35fr 1.35fr 1fr; gap: 14px; padding: 16px 20px 20px; }
+  .cell { border-radius: 10px; display: flex; align-items: center; justify-content: center; min-height: 170px; position: relative; }
+  .cell .tag { position: absolute; left: 10px; top: 8px; font-size: 11px; color: #8a93a3; }
+  .cell.clair { background: #fff; border: 1px solid #e6e9ee; }
+  .cell.sombre { background: var(--navy); }
+  .cell.sombre .tag { color: #6b7a92; }
+  .cell.icones { background: #f4f6f9; gap: 18px; flex-wrap: wrap; padding: 20px; }
+  .tile { border-radius: 22%; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(15, 23, 42, .18); }
+  .fav { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11px; color: #8a93a3; }
+  .ctx { grid-column: 1 / -1; min-height: 92px; background: #e8e2d6; overflow: hidden; justify-content: flex-start; padding: 0 22px; }
+  .ctx::before { content: ""; position: absolute; inset: 0; background:
+      linear-gradient(115deg, transparent 47%, #f7e7a1 47%, #f7e7a1 51%, transparent 51%),
+      linear-gradient(20deg, transparent 60%, #fff 60%, #fff 62.5%, transparent 62.5%),
+      linear-gradient(160deg, transparent 30%, #fff 30%, #fff 32%, transparent 32%),
+      radial-gradient(circle at 80% 30%, #cfe3c4 0 60px, transparent 61px); opacity: .9; }
+  .ctx .bar { position: relative; display: flex; gap: 10px; align-items: center; }
+  .ctx .pill { display: flex; align-items: center; gap: 9px; height: 46px; padding: 0 14px 0 9px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(15, 23, 42, .14); }
+  .ctx .pill .nm { font: 700 15px "Manrope", sans-serif; color: #111827; white-space: nowrap; }
+  .ctx .pill .nm sup { font-size: .6em; vertical-align: .7em; line-height: 0; }
+  .ctx .search { height: 46px; width: 280px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(15, 23, 42, .14); display: flex; align-items: center; padding: 0 14px; color: #8a93a3; }
+
+  /* mots-symboles */
+  .wm { display: flex; align-items: center; gap: 14px; font-family: "Manrope", sans-serif; }
+  .wm .n { font-weight: 800; letter-spacing: -.02em; line-height: 1; color: var(--navy); }
+  .sombre .wm .n { color: #fff; }
+  .wm-a .n { font-size: 38px; }
+  .wm-a .s { font-weight: 700; font-size: 11.5px; letter-spacing: .34em; color: var(--green); margin-top: 6px; }
+  .sombre .wm-a .s { color: #4ade80; }
+  .wm-b .n { font-size: 32px; }
+  .wm-b .l { font-weight: 600; font-size: 32px; letter-spacing: -.02em; color: var(--blue); margin-left: 8px; }
+  .sombre .wm-b .l { color: #8db8ff; }
+  .wm-c .n { font-size: 34px; }
+  .wm-c .div { width: 2px; height: 34px; background: #d6dae1; border-radius: 1px; }
+  .sombre .wm-c .div { background: #33415a; }
+  .wm-c .l { font-weight: 500; font-size: 22px; color: var(--mut); letter-spacing: -.01em; }
+  .sombre .wm-c .l { color: #aab6c8; }
+  .wm-d { flex-direction: column; gap: 4px; }
+  .wm-d .s { font-weight: 700; font-size: 12px; letter-spacing: .42em; color: var(--mut); margin-left: .42em; }
+  .sombre .wm-d .s { color: #aab6c8; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div><h1>Logo · 4 pistes</h1><p>Logement, accessibilité et relevé 3D. Chaque piste est montrée en grand, sur fond sombre, en icône d’application, en favicon et dans l’en-tête du site.</p></div>
+    <div class="seg" id="nom"><button data-v="oc3" class="on">OC<sup>3</sup> Logements</button><button data-v="3co">3CO Logements</button></div>
+  </div>
+  <div id="pistes"></div>
+</div>
+
+<script>
+// ------------------------------------------------------------------ icônes (viewBox 64×64)
+const NAVY = '#0f1b2d', BLUE = '#1f6feb', BLUED = '#174ea6', GREEN = '#16a34a', LIGHT = '#ffd166';
+
+// A · Seuil : maison posée sur un socle, la rampe descend depuis la porte
+function iconeA(m) {
+  const c = m === 'clair' ? NAVY : '#fff';
+  const r = m === 'clair' ? GREEN : m === 'tuile' ? '#86efac' : '#4ade80';
+  return `<svg viewBox="0 0 64 64" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15 46V27.5L32 14l17 13.5V44" stroke="${c}" stroke-width="4.2"/>
+    <path d="M26.5 46v-7.5a5 5 0 0 1 10 0V46" stroke="${c}" stroke-width="4.2"/>
+    <path d="M9 46.5h27.5L57 55.5" stroke="${r}" stroke-width="4.6"/>
+  </svg>`;
+}
+
+// B · Cube habité : le cube (relevé 3D, « cube » de OC³) devient une maison éclairée, entrée de plain-pied
+function iconeB() {
+  return `<svg viewBox="0 0 64 64">
+    <path d="M32 8 54 20.5 32 33 10 20.5Z" fill="#bcd5ff"/>
+    <path d="M10 20.5 32 33v25L10 45.5Z" fill="${BLUE}"/>
+    <path d="M32 33 54 20.5v25L32 58Z" fill="${BLUED}"/>
+    <path d="M18.4 50.2V36.5Q21.5 32.4 24.5 40v13.8Z" fill="${LIGHT}"/>
+    <path d="M44.1 33.6 49.2 30.8V37l-5.1 2.9Z" fill="${LIGHT}"/>
+    <path d="M18.4 50.2 24.5 53.8 14.6 59.4 8.5 55.9Z" fill="#22c55e"/>
+    <path d="M32 8 54 20.5 32 33 10 20.5Z" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width=".8"/>
+  </svg>`;
+}
+
+// C · Étages : l'immeuble vu par la carte, chaque niveau coloré selon son statut
+function iconeC() {
+  const dalle = (y, [t, l, r], h = 7) => `
+    <path d="M32 ${y} 52 ${y + 10} 32 ${y + 20} 12 ${y + 10}Z" fill="${t}"/>
+    <path d="M12 ${y + 10} 32 ${y + 20}v${h}L12 ${y + 10 + h}Z" fill="${l}"/>
+    <path d="M32 ${y + 20} 52 ${y + 10}v${h}L32 ${y + 20 + h}Z" fill="${r}"/>`;
+  return `<svg viewBox="0 0 64 64">
+    ${dalle(30, ['#86efac', '#16a34a', '#118a3c'])}
+    <path d="M21 45.2 26 47.7V54l-5-2.5Z" fill="#fff"/>
+    ${dalle(21, ['#fde68a', '#f59e0b', '#d48806'])}
+    ${dalle(12, ['#ddd6fe', '#7c3aed', '#6527c9'])}
+    ${dalle(3, ['#bcd5ff', BLUE, BLUED])}
+  </svg>`;
+}
+
+// D · Roue : le « O » est une roue, monogramme du nom
+function roue(cx, cy, r, c, hub) {
+  const rayons = [0, 72, 144, 216, 288].map((a) => {
+    const t = (a - 90) * Math.PI / 180;
+    return `<path d="M${cx} ${cy}L${(cx + Math.cos(t) * (r - 2)).toFixed(2)} ${(cy + Math.sin(t) * (r - 2)).toFixed(2)}" stroke="${c}" stroke-width="2.2" stroke-linecap="round"/>`;
+  }).join('');
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="4.6"/>${rayons}<circle cx="${cx}" cy="${cy}" r="3.4" fill="${hub}"/>`;
+}
+function iconeD(m, nom) {
+  const w = m === 'clair' ? NAVY : '#fff';
+  const c = m === 'clair' ? BLUE : m === 'tuile' ? '#fff' : '#8db8ff';
+  const x = m === 'clair' ? GREEN : m === 'tuile' ? '#bbf7d0' : '#4ade80';
+  const txt = (s, X, Y, size, col) => `<text x="${X}" y="${Y}" font-family="Manrope" font-weight="800" font-size="${size}" fill="${col}" letter-spacing="-1">${s}</text>`;
+  if (nom === 'oc3') return `<svg viewBox="0 0 64 64">${roue(17, 35, 11, w, x)}${txt('C', 30.5, 47, 34, c)}${txt('3', 52, 27, 15, x)}</svg>`;
+  return `<svg viewBox="0 0 64 64">${txt('3', 0.5, 46, 27, x)}${txt('C', 16.5, 46, 27, c)}${roue(51.5, 36.5, 9.6, w, x)}</svg>`;
+}
+
+// ------------------------------------------------------------------ mots-symboles
+const NOM = { oc3: 'OC<sup>3</sup>', '3co': '3CO' };
+const svgTaille = (svg, s) => svg.replace('<svg ', `<svg width="${s}" height="${s}" `);
+const PISTES = [
+  { k: 'A', titre: 'Seuil', idee: 'Une maison sur son socle, et une rampe verte qui descend depuis la porte : l’accès de plain-pied au cœur du logo.',
+    icone: iconeA, tuile: BLUE, wm: (n, m) => `<div class="wm wm-a">${svgTaille(iconeA(m), 66)}<div><div class="n">${NOM[n]}</div><div class="s">LOGEMENTS</div></div></div>` },
+  { k: 'B', titre: 'Cube habité', idee: 'Le cube du nom (et du relevé 3D) devient une maison éclairée, avec une allée verte de plain-pied jusqu’à la porte.',
+    icone: () => iconeB(), tuile: NAVY, wm: (n) => `<div class="wm wm-b">${svgTaille(iconeB(), 64)}<div><span class="n">${NOM[n]}</span><span class="l">Logements</span></div></div>` },
+  { k: 'C', titre: 'Étages', idee: 'L’immeuble tel que la carte le montre : un niveau par couleur de statut (adapté, travaux, projet). Coloré et propre au projet.',
+    icone: () => iconeC(), tuile: '#ffffff', wm: (n) => `<div class="wm wm-c">${svgTaille(iconeC(), 64)}<span class="n">${NOM[n]}</span><span class="div"></span><span class="l">Logements</span></div>` },
+  { k: 'D', titre: 'Roue', idee: 'Monogramme : le « O » du nom est une roue. Typographique, lisible, l’accessibilité suggérée sans pictogramme imposé.',
+    icone: (m, n) => iconeD(m, n), tuile: BLUE, wm: (n, m) => `<div class="wm wm-d">${svgTaille(iconeD(m, n), 96)}<div class="s">LOGEMENTS</div></div>` },
+];
+
+function rendre(nom) {
+  document.getElementById('pistes').innerHTML = PISTES.map((p) => {
+    const tuileMode = p.tuile === '#ffffff' ? 'clair' : 'tuile';
+    const tuile = (s) => `<div class="tile" style="width:${s}px;height:${s}px;background:${p.tuile};${p.tuile === '#ffffff' ? 'border:1px solid #e3e6eb;' : ''}">${svgTaille(p.icone(tuileMode, nom), Math.round(s * 0.72))}</div>`;
+    return `<section class="card">
+      <div class="card-h"><span class="k">${p.k}</span><h2>${p.titre}</h2><span>${p.idee}</span></div>
+      <div class="grid">
+        <div class="cell clair"><span class="tag">Fond clair</span>${p.wm(nom, 'clair')}</div>
+        <div class="cell sombre"><span class="tag">Fond sombre</span>${p.wm(nom, 'sombre')}</div>
+        <div class="cell icones"><span class="tag">Icône d’application · favicon</span>${tuile(96)}${tuile(56)}
+          <div class="fav">${svgTaille(p.icone('clair', nom), 32)}32 px</div><div class="fav">${svgTaille(p.icone('clair', nom), 16)}16 px</div></div>
+        <div class="cell ctx"><div class="bar"><div class="pill">${tuile(30).replace('box-shadow', 'x')}<span class="nm">${NOM[nom]} Logements</span></div><div class="search">Adresse, bâtiment, logement…</div></div></div>
+      </div>
+    </section>`;
+  }).join('');
+}
+document.getElementById('nom').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-v]');
+  if (!b) return;
+  document.querySelectorAll('#nom button').forEach((x) => x.classList.toggle('on', x === b));
+  rendre(b.dataset.v);
+});
+document.fonts.ready.then(() => rendre('oc3'));
+rendre('oc3');
+</script>
+</body>
+</html>

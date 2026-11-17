@@ -1,0 +1,22 @@
+# Outils hors ligne
+tools/node_modules/
+
+# Scans bruts (lourds, et potentiellement sensibles) : seule la version allégée va dans site/media/scans
+scans-sources/
+
+# Cloudflare / Wrangler
+.wrangler/
+.dev.vars
+
+# Rapports PDF de test (régénérables : tools/exporter_rapports.mjs)
+exports/
+
+# Dépendances, journaux, fichiers système
+node_modules/
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Réglages personnels de Claude Code
+.claude/settings.local.json

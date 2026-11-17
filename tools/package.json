@@ -1,0 +1,19 @@
+{
+  "name": "carte-pmr-outils",
+  "private": true,
+  "type": "module",
+  "description": "Outils hors ligne de la maquette Carte PMR (génération d'exemples, optimisation des scans). Rien ici n'est déployé.",
+  "scripts": {
+    "exemples": "node gen_glb.mjs && node gen_illustrations.mjs",
+    "serve": "python serve.py"
+  },
+  "dependencies": {
+    "@gltf-transform/core": "4.3.0",
+    "@gltf-transform/extensions": "4.3.0",
+    "@gltf-transform/functions": "4.3.0",
+    "draco3dgltf": "1.5.7",
+    "meshoptimizer": "0.22.0",
+    "playwright-core": "1.65.1",
+    "sharp": "0.35.5"
+  }
+}

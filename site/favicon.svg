@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- OC³ Logements : immeuble en tranches, un niveau par couleur de statut (adapté, travaux, projet) -->
+  <path d="M32 30 52 40 32 50 12 40Z" fill="#86efac"/>
+  <path d="M12 40 32 50v7L12 47Z" fill="#16a34a"/>
+  <path d="M32 50 52 40v7L32 57Z" fill="#118a3c"/>
+  <path d="M21 45.2 26 47.7V54l-5-2.5Z" fill="#fff"/>
+  <path d="M32 21 52 31 32 41 12 31Z" fill="#fde68a"/>
+  <path d="M12 31 32 41v7L12 38Z" fill="#f59e0b"/>
+  <path d="M32 41 52 31v7L32 48Z" fill="#d48806"/>
+  <path d="M32 12 52 22 32 32 12 22Z" fill="#ddd6fe"/>
+  <path d="M12 22 32 32v7L12 29Z" fill="#7c3aed"/>
+  <path d="M32 32 52 22v7L32 39Z" fill="#6527c9"/>
+  <path d="M32 3 52 13 32 23 12 13Z" fill="#bcd5ff"/>
+  <path d="M12 13 32 23v7L12 20Z" fill="#1f6feb"/>
+  <path d="M32 23 52 13v7L32 30Z" fill="#174ea6"/>
+</svg>

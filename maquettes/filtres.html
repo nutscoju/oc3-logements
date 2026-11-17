@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OC³ Logements · page filtres, 3 pistes</title>
+<style>
+  :root {
+    --fg: #111827; --fg2: #374151; --mut: #6b7280; --line: #e1e5ea; --line2: #edf0f3; --soft: #f5f7f9; --card: #fff;
+    --acc: #1f6feb; --accd: #174ea6; --accs: #eef4ff; --sel: #eff5ff; --r: 6px;
+    --float: 0 2px 10px rgba(15, 23, 42, .14); --float-lg: 0 8px 28px rgba(15, 23, 42, .22);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ebef; font: 13.5px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--fg); }
+  .page { max-width: 1380px; margin: 0 auto; padding: 26px 22px 70px; }
+  .page > h1 { margin: 0 0 4px; font-size: 22px; font-weight: 650; }
+  .page > p { margin: 0 0 22px; color: #4b5563; max-width: 900px; }
+  .dir { margin-bottom: 40px; }
+  .dir-h { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .dir-h .k { width: 30px; height: 30px; border-radius: 7px; background: #111827; color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; align-self: center; }
+  .dir-h h2 { margin: 0; font-size: 17px; font-weight: 650; }
+  .dir-h span { color: #4b5563; }
+
+  /* cadre « appli » avec fond de carte */
+  .app { position: relative; height: 760px; border-radius: 10px; overflow: hidden; border: 1px solid #cfd4db; box-shadow: 0 12px 32px rgba(15, 23, 42, .12);
+    background:
+      linear-gradient(112deg, transparent 46%, #f7e7a1 46%, #f7e7a1 47.6%, transparent 47.6%),
+      linear-gradient(18deg, transparent 58%, #fff 58%, #fff 59.6%, transparent 59.6%),
+      linear-gradient(160deg, transparent 34%, #fff 34%, #fff 35.4%, transparent 35.4%),
+      linear-gradient(75deg, transparent 70%, #fff 70%, #fff 71%, transparent 71%),
+      radial-gradient(circle at 78% 28%, #cfe3c4 0 90px, transparent 91px),
+      radial-gradient(circle at 60% 78%, #cfe3c4 0 60px, transparent 61px),
+      #ebe6dc; }
+  .bar { position: absolute; top: 12px; left: 12px; right: 12px; height: 46px; display: flex; gap: 10px; }
+  .fl { background: #fff; border-radius: 10px; box-shadow: var(--float); }
+  .bar .brand { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 9px; font-weight: 800; font-size: 15px; }
+  .bar .brand sup { font-size: .58em; vertical-align: .72em; line-height: 0; }
+  .bar .search { width: 330px; display: flex; align-items: center; padding: 0 12px; color: var(--mut); }
+  .bar .tabsv { display: flex; gap: 2px; padding: 4px; }
+  .bar .tabsv b, .bar .tabsv span { display: grid; place-items: center; padding: 0 16px; border-radius: 7px; font-weight: 500; color: var(--mut); }
+  .bar .tabsv b { background: var(--acc); color: #fff; font-weight: 600; }
+  .bar .act { margin-left: auto; display: flex; align-items: center; padding: 0 8px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; font: inherit; font-weight: 500; cursor: pointer; color: var(--fg); }
+  .btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
+  .link { border: 0; background: none; padding: 0; color: var(--accd); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+  .mk { position: absolute; width: 36px; height: 36px; border-radius: 50%; background: #fff; display: grid; place-items: center; font-weight: 700; box-shadow: 0 2px 4px rgba(0, 0, 0, .25); border: 6px solid #16a34a; }
+
+  .side { position: absolute; top: 70px; left: 12px; bottom: 12px; width: 318px; display: flex; flex-direction: column; overflow: hidden; }
+  .sb-head { display: flex; align-items: center; justify-content: space-between; padding: 11px 14px 10px 16px; border-bottom: 1px solid var(--line2); }
+  .sb-head b { font-size: 14px; }
+  .scroll { flex: 1; overflow: auto; }
+  .sec { padding: 13px 16px; border-bottom: 1px solid var(--line2); }
+  .sec-h { display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 12.5px; color: var(--fg2); margin-bottom: 8px; }
+  .sec-h .n { color: var(--mut); font-weight: 500; }
+  .meta { color: var(--mut); font-size: 12px; }
+
+  /* loyer : curseur à deux poignées */
+  .range { position: relative; height: 28px; margin: 4px 2px 2px; }
+  .range .track { position: absolute; left: 0; right: 0; top: 12px; height: 4px; border-radius: 2px; background: var(--line); }
+  .range .fill { position: absolute; top: 12px; height: 4px; border-radius: 2px; background: var(--acc); }
+  .range input { position: absolute; left: 0; right: 0; top: 4px; width: 100%; margin: 0; background: none; pointer-events: none; -webkit-appearance: none; appearance: none; height: 20px; }
+  .range input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 18px; height: 18px; border-radius: 50%; background: #fff; border: 2px solid var(--acc); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); cursor: grab; }
+  .range input::-moz-range-thumb { pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 2px solid var(--acc); cursor: grab; }
+  .loyer-v { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  .chk { display: flex; align-items: center; gap: 9px; height: 28px; }
+  .chk input { width: 15px; height: 15px; margin: 0; accent-color: var(--acc); }
+  .chk .n { margin-left: auto; color: var(--mut); }
+  .sw { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .grid2 label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--mut); }
+  select, .inp { height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; font: inherit; font-size: 13px; color: var(--fg); width: 100%; }
+
+  /* paire Oui / Non (pastilles à basculer) */
+  .on2 { display: inline-flex; gap: 3px; flex: none; }
+  .on2 button { height: 22px; min-width: 38px; padding: 0 7px; border: 1px solid var(--line); border-radius: 4px; background: #fff; font: inherit; font-size: 12px; color: var(--mut); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .on2 button.on { background: var(--accs); border-color: #b8cff7; color: var(--accd); font-weight: 600; }
+  .on2 button.on::before { content: "✓"; font-size: 10px; }
+  .crit { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; padding: 3px 0; }
+  .crit span { color: var(--fg2); }
+  .grp { font-size: 11.5px; font-weight: 600; color: var(--mut); margin: 8px 0 2px; }
+
+  /* A · accordéons */
+  .grp-h { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; font-size: 11.5px; font-weight: 700; letter-spacing: .02em; color: var(--mut); background: var(--soft); border-bottom: 1px solid var(--line2); }
+  .acc { border-bottom: 1px solid var(--line2); }
+  .acc > button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 16px; border: 0; background: none; font: inherit; color: var(--fg); cursor: pointer; text-align: left; }
+  .acc > button:hover { background: var(--soft); }
+  .acc > button .chev { transition: transform .15s; color: var(--mut); }
+  .acc.open > button .chev { transform: rotate(90deg); }
+  .acc > button .t { flex: 1; font-weight: 500; }
+  .badge { font-size: 11px; padding: 1px 7px; border-radius: 10px; background: var(--soft); color: var(--mut); border: 1px solid var(--line2); }
+  .badge.f { background: var(--accs); color: var(--accd); border-color: #c9dbfb; font-weight: 600; }
+  .acc .body { display: none; padding: 0 16px 12px 36px; }
+  .acc.open .body { display: block; }
+  .etat { display: flex; gap: 14px; margin-bottom: 4px; }
+  .etat .chk { height: 26px; }
+  .sub { border-left: 2px solid var(--line2); padding-left: 10px; margin-left: 6px; }
+
+  /* B · grand panneau */
+  .side.mini .big-btn { display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font: inherit; cursor: pointer; text-align: left; }
+  .side.mini .big-btn b { display: block; }
+  .side.mini .big-btn .badge { margin-left: auto; }
+  .res { padding: 10px 16px; border-top: 1px solid var(--line2); }
+  .res b { display: block; font-weight: 600; }
+  .stack { display: flex; gap: 2px; height: 4px; border-radius: 2px; overflow: hidden; margin: 6px 0 3px; }
+  .veil { position: absolute; inset: 0; background: rgba(15, 18, 24, .38); }
+  .modal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(1000px, calc(100% - 60px)); height: calc(100% - 70px); display: flex; flex-direction: column; background: #fff; border-radius: 14px; box-shadow: var(--float-lg); overflow: hidden; }
+  .modal-h { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line2); }
+  .modal-h h3 { margin: 0; font-size: 17px; flex: 1; }
+  .modal-b { flex: 1; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .colm { padding: 6px 20px 20px; }
+  .colm + .colm { border-left: 1px solid var(--line2); }
+  .colm h4 { margin: 12px 0 8px; font-size: 12px; letter-spacing: .03em; color: var(--mut); text-transform: uppercase; }
+  .ccard { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .ccard-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 600; margin-bottom: 4px; }
+  .modal-f { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-top: 1px solid var(--line); }
+
+  /* C · onglets + tableau */
+  .tabs { display: flex; border-bottom: 1px solid var(--line); padding: 0 8px; }
+  .tabs button { flex: 1; height: 40px; border: 0; border-bottom: 2px solid transparent; background: none; font: inherit; color: var(--mut); font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .tabs button.on { color: var(--fg); border-bottom-color: var(--acc); font-weight: 600; }
+  .tabs .badge { font-size: 10.5px; padding: 0 6px; }
+  .pane { display: none; }
+  .pane.on { display: block; }
+  .mx { width: 100%; border-collapse: collapse; }
+  .mx th { position: sticky; top: 0; background: #fff; z-index: 1; font-size: 11.5px; font-weight: 600; color: var(--mut); text-align: center; padding: 8px 0 6px; border-bottom: 1px solid var(--line); }
+  .mx th:first-child { text-align: left; padding-left: 16px; }
+  .mx td { padding: 5px 0; border-bottom: 1px solid var(--line2); text-align: center; width: 52px; }
+  .mx td:first-child { text-align: left; padding-left: 16px; width: auto; color: var(--fg2); }
+  .mx tr.cat td { background: var(--soft); font-weight: 600; color: var(--fg); padding-top: 9px; padding-bottom: 7px; }
+  .mx tr.sg td:first-child { padding-left: 28px; font-size: 11.5px; font-weight: 600; color: var(--mut); }
+  .mx tr.s td:first-child { padding-left: 28px; }
+  .mx tr.s2 td:first-child { padding-left: 40px; }
+  .mx input { width: 15px; height: 15px; accent-color: var(--acc); margin: 0; }
+  .mx tr.dim td { opacity: .45; }
+
+  /* aperçu de saisie */
+  .form { position: absolute; top: 70px; right: 12px; bottom: 12px; width: 470px; display: flex; flex-direction: column; overflow: hidden; }
+  .form .head { padding: 12px 18px; border-bottom: 1px solid var(--line2); }
+  .form .head h3 { margin: 2px 0 0; font-size: 18px; }
+  .form .body { flex: 1; overflow: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 14px; }
+  .fcat { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .fcat-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; background: var(--soft); border-bottom: 1px solid var(--line2); font-weight: 600; }
+  .seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .seg button { height: 24px; padding: 0 9px; border: 0; border-radius: 4px; background: none; font: inherit; font-size: 12.5px; color: var(--mut); cursor: pointer; }
+  .seg button.on.oui { background: #e6f4ea; color: #146c2e; font-weight: 600; }
+  .seg button.on.non { background: #fde8e6; color: #b42318; font-weight: 600; }
+  .seg button.on.nr { background: var(--soft); color: var(--fg2); font-weight: 600; }
+  .frow { padding: 8px 12px; border-top: 1px solid var(--line2); }
+  .frow:first-child { border-top: 0; }
+  .frow .l1 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .infos { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+  .infos .it { display: flex; gap: 6px; }
+  .infos .it button { width: 30px; flex: none; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--mut); cursor: pointer; }
+  .feat { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 12px; }
+  .note-pdf { position: absolute; left: 12px; top: 70px; width: calc(100% - 510px); max-width: 520px; padding: 14px 16px; font-size: 13px; color: #374151; }
+  .note-pdf b { display: block; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Page filtres · 3 pistes</h1>
+  <p>Commun aux trois : le <b>loyer charges comprises</b> en haut (curseur à deux poignées, pleine plage au départ, les logements sans loyer restent affichés), les filtres actuels, puis les critères du PDF, <b>tous cochés au départ</b>. Les « + info » n’apparaissent que dans les formulaires de saisie (aperçu en bas). Les maquettes sont cliquables.</p>
+  <div id="pistes"></div>
+</div>
+
+<script>
+// ------------------------------------------------------------------ critères (copie de site/js/criteres.js)
+const CRITERES = [
+  { id: 'acces', niveau: 'batiment', label: 'Accessibilité du bâtiment', equipements: [{ id: 'escalier_ext', label: 'Escalier extérieur' }, { id: 'rampe_ext', label: 'Rampe d’accès extérieure' }] },
+  { id: 'entree', niveau: 'batiment', label: 'Entrée du bâtiment', sous: [{ id: 'porte90', label: 'Largeur de porte ≥ 0,90 m' }, { id: 'interphone', label: 'Interphone' }, { id: 'boucle', label: 'Boucle magnétique' }] },
+  { id: 'communs', niveau: 'batiment', label: 'Parties communes', sous: [{ id: 'largeur_escalier', label: 'Largeur d’escalier' }, { id: 'boite_lettres', label: 'Boîte aux lettres accessible' }] },
+  { id: 'escalier', niveau: 'batiment', label: 'Escalier', sous: [{ id: 'largeur120', label: 'Largeur 1,20 m' }, { id: 'eclairage', label: 'Éclairage adapté' }, { id: 'main_courante', label: 'Main courante continue' }] },
+  { id: 'ascenseur', niveau: 'batiment', label: 'Ascenseur', sous: [] },
+  { id: 'parking', niveau: 'logement', label: 'Parking', sous: [{ id: 'meme_niveau', label: 'Même niveau que le logement' }, { id: 'par_ascenseur', label: 'Accessible par ascenseur' }] },
+  { id: 'interieur', niveau: 'logement', label: 'Intérieur du logement', sous: [{ id: 'couloir90', label: 'Couloir > 0,90 m' }, { id: 'portes90', label: 'Portes > 0,90 m' }] },
+  { id: 'escalier_log', niveau: 'logement', label: 'Escalier du logement', sous: [] },
+  { id: 'unite_vie', niveau: 'logement', label: 'Unité de vie', groupes: [
+    { label: 'Cuisine', sous: [{ id: 'cuisine_passage', label: 'Passage > 1,50 m' }, { id: 'plan_travail', label: 'Plan de travail 0,70 à 0,80 m' }] },
+    { label: 'Chambre', sous: [{ id: 'cote_lit', label: 'Largeur côté lit > 0,90 m' }] },
+    { label: 'Salle de bain', sous: [{ id: 'sdb_manoeuvre', label: 'Espace de manœuvre' }, { id: 'sdb_ressaut', label: 'Ressaut double < 2 cm' }, { id: 'lavabo', label: 'Lavabo accessible' }, { id: 'douche', label: 'Douche 0,90 × 1,20 m' }] },
+    { label: 'WC', sous: [{ id: 'wc_usage', label: 'Espace d’usage' }] },
+    { label: 'Séjour', sous: [{ id: 'sejour', label: 'Séjour accessible' }] }] },
+  { id: 'balcon', niveau: 'logement', label: 'Balcon, terrasse', sous: [{ id: 'balcon_porte80', label: 'Porte d’accès > 0,80 m' }, { id: 'balcon_ressaut', label: 'Ressaut' }] },
+];
+const CHEV = '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+const LOGO = '<svg width="28" height="28" viewBox="0 0 64 64"><path d="M32 30 52 40 32 50 12 40Z" fill="#86efac"/><path d="M12 40 32 50v7L12 47Z" fill="#16a34a"/><path d="M32 50 52 40v7L32 57Z" fill="#118a3c"/><path d="M32 21 52 31 32 41 12 31Z" fill="#fde68a"/><path d="M12 31 32 41v7L12 38Z" fill="#f59e0b"/><path d="M32 41 52 31v7L32 48Z" fill="#d48806"/><path d="M32 12 52 22 32 32 12 22Z" fill="#ddd6fe"/><path d="M12 22 32 32v7L12 29Z" fill="#7c3aed"/><path d="M32 32 52 22v7L32 39Z" fill="#6527c9"/><path d="M32 3 52 13 32 23 12 13Z" fill="#bcd5ff"/><path d="M12 13 32 23v7L12 20Z" fill="#1f6feb"/><path d="M32 23 52 13v7L32 30Z" fill="#174ea6"/></svg>';
+const sousDe = (c) => c.sous || (c.groupes || []).flatMap((g) => g.sous) || [];
+
+const on2 = (a = 'Oui', b = 'Non') => `<span class="on2"><button class="on">${a}</button><button class="on">${b}</button></span>`;
+const barre = () => `<div class="bar"><div class="fl brand">${LOGO}<span>OC<sup>3</sup> Logements</span></div><div class="fl search">Adresse, bâtiment, logement…</div><div class="fl tabsv"><b>Carte</b><span>Liste</span></div><div class="fl act"><button class="btn primary">+ Nouveau</button></div></div>
+  <div class="mk" style="left:58%;top:42%">9</div><div class="mk" style="left:66%;top:30%;border-color:#7c3aed">1</div><div class="mk" style="left:50%;top:64%;border-color:#f59e0b">4</div>`;
+const loyer = () => `<div class="sec"><div class="sec-h"><span>Loyer charges comprises</span><button class="link">Réinitialiser</button></div>
+  <div class="range" data-range><div class="track"></div><div class="fill"></div><input type="range" min="200" max="1200" step="10" value="200"><input type="range" min="200" max="1200" step="10" value="1200"></div>
+  <div class="loyer-v"><span data-min>200 €</span><span data-max>1 200 € et +</span></div>
+  <div class="meta">Les logements sans loyer renseigné restent affichés.</div></div>`;
+const statut = () => `<div class="sec"><div class="sec-h"><span>Statut PMR</span><button class="link">Tout désélectionner</button></div>
+  ${[['Adapté', '#16a34a', 5], ['Travaux en cours', '#f59e0b', 5], ['En projet', '#7c3aed', 4], ['Non adapté', '#64748b', 7]].map(([l, c, n]) => `<label class="chk"><input type="checkbox" checked><span class="sw" style="background:${c}"></span>${l}<span class="n">${n}</span></label>`).join('')}</div>`;
+const general = () => `<div class="sec"><div class="sec-h"><span>Général</span></div><div class="grid2">
+  <label>Ville<select><option>Toutes</option></select></label><label>Type de bâtiment<select><option>Tous</option></select></label>
+  <label>Étage<select><option>Tous</option></select></label><label>Scan 3D<select><option>Indifférent</option></select></label>
+  <label style="grid-column:1/-1">Mot-clé<input class="inp" placeholder="Nom, rue, n° de porte…"></label></div></div>`;
+const sousLignes = (c) => c.equipements ? c.equipements.map((e) => `<label class="chk"><input type="checkbox" checked>${e.label}</label>`).join('')
+  : c.groupes ? c.groupes.map((g) => `<div class="grp">${g.label}</div>${g.sous.map((s) => `<div class="crit"><span>${s.label}</span>${on2()}</div>`).join('')}`).join('')
+  : (c.sous || []).map((s) => `<div class="crit"><span>${s.label}</span>${on2()}</div>`).join('');
+
+// ------------------------------------------------------------------ A · accordéons
+function pisteA() {
+  const accordeon = (c, open, filtre) => `<div class="acc${open ? ' open' : ''}"><button>${CHEV}<span class="t">${c.label}</span><span class="badge${filtre ? ' f' : ''}">${filtre ? '1 exclusion' : 'Tout'}</span></button>
+    <div class="body"><div class="etat"><label class="chk"><input type="checkbox" checked>Accessible</label><label class="chk"><input type="checkbox" checked>Non accessible</label></div>
+    ${sousDe(c).length || c.equipements ? `<div class="sub">${sousLignes(c).replace(filtre ? '<button class="on">Non</button>' : '§', '<button>Non</button>')}</div>` : ''}</div></div>`;
+  const groupe = (niv, titre) => `<div class="grp-h">${titre}</div>` + CRITERES.filter((c) => c.niveau === niv).map((c) => accordeon(c, c.id === 'entree' || c.id === 'unite_vie', c.id === 'entree')).join('');
+  return `<div class="app">${barre()}<aside class="fl side"><div class="sb-head"><b>Filtres</b><button class="link">Réinitialiser</button></div><div class="scroll">
+    ${loyer()}${statut()}${general()}${groupe('batiment', 'ACCESSIBILITÉ · BÂTIMENT')}${groupe('logement', 'ACCESSIBILITÉ · LOGEMENT')}</div></aside></div>`;
+}
+
+// ------------------------------------------------------------------ B · grand panneau
+function pisteB() {
+  const carte = (c) => `<div class="ccard"><div class="ccard-h"><span>${c.label}</span>${on2('Accessible', 'Non accessible')}</div>${sousLignes(c)}</div>`;
+  const col = (niv, titre) => `<div class="colm"><h4>${titre}</h4>${CRITERES.filter((c) => c.niveau === niv).map(carte).join('')}</div>`;
+  const res = [['Résidence Les Hortensias', '24 Rue Jules Le Grand, Lorient', [2, 2, 2, 3]], ['Maison · 17 Rue Jean Jaurès', 'Lanester', [1, 0, 0, 0]], ['Le Ty Glas', '8 Rue de Kerolay, Lorient', [1, 1, 0, 2]]];
+  const cols = ['#16a34a', '#f59e0b', '#7c3aed', '#64748b'];
+  return `<div class="app">${barre()}<aside class="fl side mini"><div class="sb-head"><b>Filtres</b><button class="link">Réinitialiser</button></div><div class="scroll">
+    ${loyer()}${statut()}
+    <div class="sec"><button class="big-btn" data-open>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f6feb" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+      <span><b>Critères d’accessibilité</b><span class="meta">10 catégories · bâtiment et logement</span></span><span class="badge f">2</span></button>
+      <div class="meta" style="margin-top:8px">Ville, type, étage, scan 3D et mot-clé : dans ce même panneau, rubrique « Général ».</div></div>
+    <div class="sec" style="padding-bottom:0"><div class="sec-h"><span>Bâtiments</span><span class="n">6 · 21 logements</span></div></div>
+    ${res.map(([n, a, c]) => `<div class="res"><b>${n}</b><span class="meta">${a}</span><div class="stack">${c.map((v, i) => v ? `<i style="flex:${v};background:${cols[i]}"></i>` : '').join('')}</div></div>`).join('')}
+    </div></aside>
+    <div class="veil"></div>
+    <div class="modal"><div class="modal-h"><h3>Critères d’accessibilité</h3><span class="meta">Tout est coché : rien n’est exclu</span><button class="btn" style="width:32px;padding:0">✕</button></div>
+      <div class="modal-b">${col('batiment', 'Bâtiment')}${col('logement', 'Logement')}</div>
+      <div class="modal-f"><button class="link">Tout réinitialiser</button><button class="btn primary">Afficher 21 logements</button></div></div></div>`;
+}
+
+// ------------------------------------------------------------------ C · onglets + tableau Oui / Non
+function pisteC() {
+  const lignes = (niv) => CRITERES.filter((c) => c.niveau === niv).map((c) => {
+    let h = `<tr class="cat"><td>${c.label}</td><td></td><td></td></tr><tr class="s"><td>Accessible</td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td></tr>`;
+    if (c.equipements) h += c.equipements.map((e) => `<tr class="s2"><td>${e.label}</td><td><input type="checkbox" checked></td><td></td></tr>`).join('');
+    else if (c.groupes) h += c.groupes.map((g) => `<tr class="sg"><td>${g.label}</td><td></td><td></td></tr>` + g.sous.map((s) => `<tr class="s2"><td>${s.label}</td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td></tr>`).join('')).join('');
+    else h += (c.sous || []).map((s) => `<tr class="s2"><td>${s.label}</td><td><input type="checkbox" checked></td><td><input type="checkbox" checked></td></tr>`).join('');
+    return h;
+  }).join('');
+  const table = (niv) => `<table class="mx"><thead><tr><th>Critère</th><th>Oui</th><th>Non</th></tr></thead><tbody>${lignes(niv)}</tbody></table>`;
+  return `<div class="app">${barre()}<aside class="fl side"><div class="sb-head"><b>Filtres</b><button class="link">Réinitialiser</button></div>
+    ${loyer()}
+    <div class="tabs"><button data-tab="g">Général</button><button data-tab="b" class="on">Bâtiment <span class="badge">5</span></button><button data-tab="l">Logement <span class="badge">5</span></button></div>
+    <div class="scroll"><div class="pane" data-pane="g">${statut()}${general()}</div><div class="pane on" data-pane="b">${table('batiment')}</div><div class="pane" data-pane="l">${table('logement')}</div></div></aside></div>`;
+}
+
+// ------------------------------------------------------------------ saisie (formulaire) : + info
+function saisie() {
+  const ligne = (s) => `<div class="frow" data-row><div class="l1"><span>${s.label}</span><span style="display:flex;gap:8px;align-items:center"><span class="seg"><button class="oui${s.v === 'oui' ? ' on' : ''}">Oui</button><button class="non${s.v === 'non' ? ' on' : ''}">Non</button></span><button class="link" data-add>+ info</button></span></div><div class="infos">${(s.infos || []).map((t) => `<div class="it"><input class="inp" value="${t}"><button>✕</button></div>`).join('')}</div></div>`;
+  return `<div class="app">${barre()}<div class="fl note-pdf"><b>Saisie dans les fiches (commune aux 3 pistes)</b>
+    Chaque catégorie : <i>Accessible / Non accessible / Non renseigné</i>. Si accessible, chaque sous-critère se coche Oui ou Non, et <b>« + info »</b> ajoute une ligne de texte libre, autant que nécessaire (une par clic). Pour l’accès au bâtiment, « + Ajouter un équipement » crée une case supplémentaire à remplir. Ces ajouts s’affichent sur la fiche, pas dans les filtres.</div>
+    <div class="fl form"><div class="head"><span class="meta">Bâtiments / Modification</span><h3>Résidence Les Hortensias</h3></div><div class="body">
+      <div class="fcat"><div class="fcat-h">Accessibilité du bâtiment<span class="seg"><button class="oui on">Accessible</button><button class="non">Non accessible</button><button class="nr">Non renseigné</button></span></div>
+        <div class="feat"><label class="chk"><input type="checkbox">Escalier extérieur</label><label class="chk"><input type="checkbox" checked>Rampe d’accès extérieure</label><label class="chk"><input type="checkbox" checked><input class="inp" style="width:170px;height:26px" value="Élévateur PMR côté parking"></label></div>
+        <div class="frow"><button class="link" data-feat>+ Ajouter un équipement</button></div></div>
+      <div class="fcat"><div class="fcat-h">Entrée du bâtiment<span class="seg"><button class="oui on">Accessible</button><button class="non">Non accessible</button><button class="nr">Non renseigné</button></span></div>
+        ${[{ label: 'Largeur de porte ≥ 0,90 m', v: 'oui', infos: ['Porte automatique, 1,10 m'] }, { label: 'Interphone', v: 'oui' }, { label: 'Boucle magnétique', v: 'non', infos: ['Prévue en 2027', 'Devis demandé à Bâti Exemple'] }].map(ligne).join('')}</div>
+      <div class="fcat"><div class="fcat-h">Ascenseur<span class="seg"><button class="oui on">Accessible</button><button class="non">Non accessible</button><button class="nr">Non renseigné</button></span></div>
+        <div class="frow" data-row><div class="l1"><span class="meta">Informations</span><button class="link" data-add>+ info</button></div><div class="infos"><div class="it"><input class="inp" value="Cabine 1,10 × 1,40 m, norme à vérifier"><button>✕</button></div></div></div></div>
+    </div></div></div>`;
+}
+
+const DIRS = [
+  ['A', 'Accordéons dans la barre latérale', 'Tout reste à gauche. Chaque catégorie se replie et affiche un résumé (« Tout » ou « 1 exclusion »). Simple et familier, mais la liste devient longue quand on ouvre plusieurs catégories.', pisteA],
+  ['B', 'Grand panneau « Critères d’accessibilité »', 'La barre garde le loyer, le statut et les résultats ; les critères s’ouvrent dans un grand panneau en deux colonnes (bâtiment / logement), avec le nombre de résultats sur le bouton. Le plus lisible pour 80 cases.', pisteB],
+  ['C', 'Onglets + tableau Oui / Non', 'Trois onglets (Général, Bâtiment, Logement) et un tableau compact : une ligne par critère, une colonne Oui et une colonne Non. Très dense, façon outil métier.', pisteC],
+  ['+', 'Saisie dans les fiches', 'Aperçu commun : choix Oui / Non par critère et « + info » à volonté.', saisie],
+];
+document.getElementById('pistes').innerHTML = DIRS.map(([k, t, d, f]) => `<section class="dir"><div class="dir-h"><span class="k">${k}</span><h2>${t}</h2><span>${d}</span></div>${f()}</section>`).join('');
+
+// ------------------------------------------------------------------ interactions des maquettes
+document.addEventListener('click', (e) => {
+  const acc = e.target.closest('.acc > button');
+  if (acc) acc.parentElement.classList.toggle('open');
+  const b2 = e.target.closest('.on2 button');
+  if (b2) b2.classList.toggle('on');
+  const tab = e.target.closest('[data-tab]');
+  if (tab) {
+    const side = tab.closest('.side');
+    side.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === tab));
+    side.querySelectorAll('[data-pane]').forEach((p) => p.classList.toggle('on', p.dataset.pane === tab.dataset.tab));
+  }
+  const seg = e.target.closest('.seg button');
+  if (seg) seg.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === seg && !x.classList.contains('on') ? true : x === seg ? !x.classList.contains('on') : false));
+  const add = e.target.closest('[data-add]');
+  if (add) {
+    const box = add.closest('[data-row]').querySelector('.infos');
+    box.insertAdjacentHTML('beforeend', '<div class="it"><input class="inp" placeholder="Information complémentaire"><button>✕</button></div>');
+    box.lastElementChild.querySelector('input').focus();
+  }
+  const feat = e.target.closest('[data-feat]');
+  if (feat) feat.closest('.fcat').querySelector('.feat').insertAdjacentHTML('beforeend', '<label class="chk"><input type="checkbox" checked><input class="inp" style="width:170px;height:26px" placeholder="Équipement"></label>');
+  if (e.target.matches('.infos .it button')) e.target.parentElement.remove();
+});
+document.querySelectorAll('[data-range]').forEach((r) => {
+  const [a, b] = r.querySelectorAll('input'), fill = r.querySelector('.fill'), sec = r.closest('.sec');
+  const fmt = (v) => `${Number(v).toLocaleString('fr-FR')} €`;
+  const maj = () => {
+    if (+a.value > +b.value - 20) a.value = +b.value - 20;
+    const p = (v) => ((v - a.min) / (a.max - a.min)) * 100;
+    fill.style.left = `${p(a.value)}%`; fill.style.right = `${100 - p(b.value)}%`;
+    sec.querySelector('[data-min]').textContent = fmt(a.value);
+    sec.querySelector('[data-max]').textContent = +b.value >= +b.max ? `${fmt(b.value)} et +` : fmt(b.value);
+  };
+  a.addEventListener('input', maj); b.addEventListener('input', () => { if (+b.value < +a.value + 20) b.value = +a.value + 20; maj(); }); maj();
+});
+</script>
+</body>
+</html>

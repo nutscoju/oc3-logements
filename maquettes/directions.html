@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte PMR · directions visuelles</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+<style>
+  body { margin: 0; background: #e9ebef; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; color: #111827; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 28px 24px 60px; }
+  .page > h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+  .page > p { margin: 0 0 26px; color: #4b5563; }
+  .dir { margin-bottom: 44px; }
+  .dir-h { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .dir-h .k { width: 30px; height: 30px; border-radius: 6px; background: #111827; color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; align-self: center; }
+  .dir-h h2 { margin: 0; font-size: 17px; font-weight: 650; }
+  .dir-h span { color: #4b5563; }
+
+  /* ================================================================ base commune */
+  .mk-app {
+    --acc: #1f6feb; --r: 4px; --st-a: #16a34a; --st-t: #f59e0b; --st-p: #7c3aed; --st-n: #64748b;
+    position: relative; display: grid; grid-template-columns: 290px 1fr 390px; grid-template-rows: 52px 1fr; height: 740px; overflow: hidden;
+    font: 13px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--fg); background: var(--bg); border: 1px solid #cfd4db; border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, .12);
+  }
+  .mk-app * { box-sizing: border-box; }
+  .mk-app svg { flex: none; }
+  .mk-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 0 14px 0 16px; position: relative; z-index: 5; }
+  .mk-brand { display: flex; align-items: center; gap: 10px; }
+  .mk-logo { width: 28px; height: 28px; border-radius: 6px; background: var(--acc); color: #fff; display: grid; place-items: center; }
+  .mk-brand b { font-size: 15px; font-weight: 650; letter-spacing: -.01em; }
+  .mk-env { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 1px 6px; border-radius: 3px; border: 1px solid currentColor; color: var(--mut); }
+  .mk-tabs { display: flex; height: 100%; }
+  .mk-tabs a { display: flex; align-items: center; gap: 6px; padding: 0 14px; color: var(--mut); font-weight: 500; cursor: pointer; }
+  .mk-search { display: flex; align-items: center; gap: 8px; height: 34px; width: 360px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--field); color: var(--mut); }
+  .mk-search span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .mk-search kbd { white-space: nowrap; margin-left: auto; font: 11px "Segoe UI", sans-serif; border: 1px solid var(--line); border-radius: 3px; padding: 0 5px; color: var(--mut); }
+  .mk-actions { margin-left: auto; display: flex; align-items: center; gap: 6px; position: relative; }
+  .mk-btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--fg); font: inherit; font-weight: 500; cursor: pointer; }
+  .mk-btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
+  .mk-btn .caret { margin-left: 2px; padding-left: 8px; border-left: 1px solid rgba(255, 255, 255, .35); height: 100%; display: flex; align-items: center; }
+  .mk-ib { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid transparent; border-radius: var(--r); background: none; color: var(--mut); cursor: pointer; }
+  .mk-ib:hover { background: var(--soft); }
+  .mk-menu { position: absolute; top: 40px; right: 76px; width: 270px; padding: 6px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 10px 28px rgba(15, 23, 42, .16); z-index: 10; color: var(--fg); }
+  .mk-menu .h { font-size: 11px; font-weight: 600; color: var(--mut); padding: 4px 8px 6px; }
+  .mk-menu .it { display: flex; gap: 10px; padding: 7px 8px; border-radius: calc(var(--r) - 1px); }
+  .mk-menu .it.on { background: var(--soft); }
+  .mk-menu .it svg { color: var(--mut); margin-top: 2px; }
+  .mk-menu .it b { display: block; font-weight: 500; }
+  .mk-menu .it small { color: var(--mut); font-size: 12px; }
+  .mk-menu hr { border: 0; border-top: 1px solid var(--line2); margin: 5px 0; }
+
+  .mk-side { overflow: auto; background: var(--side); }
+  .mk-sec { padding: 14px 16px; border-bottom: 1px solid var(--line2); }
+  .mk-sec-h { display: flex; align-items: center; justify-content: space-between; font-weight: 600; font-size: 12.5px; color: var(--fg2); margin-bottom: 8px; }
+  .mk-sec-h a { font-weight: 500; color: var(--acc); font-size: 12px; }
+  .mk-sec-h .n { color: var(--mut); font-weight: 500; }
+  .mk-check { list-style: none; margin: 0; padding: 0; }
+  .mk-check li { display: flex; align-items: center; gap: 9px; height: 28px; }
+  .mk-cb { width: 15px; height: 15px; border-radius: 3px; border: 1.5px solid #9aa3af; display: grid; place-items: center; }
+  .mk-cb.on { background: var(--acc); border-color: var(--acc); }
+  .mk-sw { width: 10px; height: 10px; border-radius: 2px; }
+  .mk-check .c { margin-left: auto; color: var(--mut); font-variant-numeric: tabular-nums; }
+  .mk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mk-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mut); }
+  .mk-sel { display: flex; align-items: center; justify-content: space-between; height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--fg); font-size: 13px; }
+  .mk-res { list-style: none; margin: 0 -16px; padding: 0; }
+  .mk-res li { padding: 10px 16px; border-top: 1px solid var(--line2); cursor: pointer; }
+  .mk-res li.sel { background: var(--sel); box-shadow: inset 3px 0 var(--acc); }
+  .mk-res b { font-weight: 600; display: block; }
+  .mk-res .ad { color: var(--mut); font-size: 12px; }
+  .mk-bar { display: flex; gap: 2px; height: 4px; margin: 7px 0 4px; border-radius: 2px; overflow: hidden; }
+  .mk-bar i { display: block; }
+  .mk-res .mt { font-size: 11.5px; color: var(--mut); }
+
+  .mk-map { position: relative; overflow: hidden; }
+  .mk-map .map { position: absolute; inset: 0; background: #eceef1; }
+  .mk-legend { position: absolute; left: 12px; bottom: 12px; z-index: 2; padding: 8px 10px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 2px 6px rgba(15, 23, 42, .08); font-size: 12px; min-width: 170px; }
+  .mk-legend .t { font-weight: 600; margin-bottom: 4px; }
+  .mk-legend div.r { display: flex; align-items: center; gap: 8px; height: 21px; }
+  .mk-legend .r b { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .mk-mk { display: grid; place-items: center; cursor: pointer; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .25)); }
+
+  .mk-panel { overflow: auto; background: var(--card); }
+  .mk-ph { padding: 12px 18px 14px; border-bottom: 1px solid var(--line2); }
+  .mk-crumbs { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--mut); margin-bottom: 6px; }
+  .mk-crumbs span a { color: var(--acc); }
+  .mk-crumbs .acts { display: flex; gap: 2px; }
+  .mk-ph h3 { margin: 0; font-size: 18px; font-weight: 650; letter-spacing: -.01em; }
+  .mk-ph .ad { color: var(--mut); }
+  .mk-facts { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line2); }
+  .mk-facts div { padding: 10px 0 10px 18px; border-right: 1px solid var(--line2); }
+  .mk-facts div:last-child { border-right: 0; }
+  .mk-facts dt { font-size: 11.5px; color: var(--mut); }
+  .mk-facts dd { margin: 0; font-weight: 600; font-size: 14px; }
+  .mk-pb { padding: 14px 18px; display: flex; flex-direction: column; gap: 16px; }
+  .mk-pb .h { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+  .mk-pb .h a { font-weight: 500; font-size: 12px; color: var(--acc); }
+  .mk-dist { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--mut); margin-top: 6px; }
+  .mk-dist span { display: inline-flex; align-items: center; gap: 6px; }
+  .mk-dist b { color: var(--fg); }
+  .mk-floors { border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+  .mk-fl { display: grid; grid-template-columns: 48px 1fr; border-top: 1px solid var(--line2); }
+  .mk-fl:first-child { border-top: 0; }
+  .mk-fl > span { display: grid; place-items: center; font-size: 12px; font-weight: 600; color: var(--mut); background: var(--soft); border-right: 1px solid var(--line2); }
+  .mk-units { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; }
+  .mk-u { position: relative; display: flex; flex-direction: column; gap: 1px; padding: 6px 8px 6px 11px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); overflow: hidden; }
+  .mk-u .l1 { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .mk-u::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--c); }
+  .mk-u b { font-weight: 600; }
+  .mk-u small { display: block; color: var(--mut); font-size: 11.5px; }
+  .mk-badge { font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+  .b-a { color: #146c2e; background: #e6f4ea; } .b-t { color: #8a4b00; background: #fff1db; } .b-p { color: #5b21b6; background: #f1eafe; } .b-n { color: #475569; background: #eef2f6; }
+
+  /* ================================================================ A · Classique clair */
+  .th-a { --bg: #fff; --card: #fff; --side: #fff; --field: #fff; --soft: #f6f8fa; --line: #dfe3e8; --line2: #eceff3; --fg: #0f172a; --fg2: #334155; --mut: #64748b; --sel: #eff5ff; --r: 4px; }
+  .th-a .mk-top { border-bottom: 1px solid var(--line); }
+  .th-a .mk-tabs a { border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .th-a .mk-tabs a.on { color: var(--fg); border-bottom-color: var(--acc); font-weight: 600; }
+  .th-a .mk-side { border-right: 1px solid var(--line); }
+  .th-a .mk-panel { border-left: 1px solid var(--line); }
+
+  /* ================================================================ B · Bandeau sombre */
+  .th-b { --bg: #fff; --card: #fff; --side: #f7f8fa; --field: #1a2940; --soft: #f1f3f6; --line: #dde2e8; --line2: #e8ecf0; --fg: #0f172a; --fg2: #1e293b; --mut: #64748b; --sel: #e8f0fe; --r: 5px; }
+  .th-b .mk-top { background: #0f1b2d; color: #e6edf7; }
+  .th-b .mk-logo { background: #fff; color: #0f1b2d; }
+  .th-b .mk-env { color: #f0b35a; }
+  .th-b .mk-tabs a { color: #9fb0c8; border-bottom: 2px solid transparent; }
+  .th-b .mk-tabs a.on { color: #fff; border-bottom-color: #4b8ff7; font-weight: 600; }
+  .th-b .mk-search { border-color: #2a3b55; color: #8fa1bb; }
+  .th-b .mk-search kbd { border-color: #2a3b55; color: #8fa1bb; }
+  .th-b .mk-top .mk-ib { color: #c4d0e0; }
+  .th-b .mk-top .mk-ib:hover { background: #1b2a40; }
+  .th-b .mk-side { border-right: 1px solid var(--line); }
+  .th-b .mk-sec { background: transparent; }
+  .th-b .mk-panel { border-left: 1px solid var(--line); }
+  .th-b .mk-ph { background: #f7f8fa; }
+
+  /* ================================================================ C · Gris neutre (feuilles posées) */
+  .th-c { --bg: #eef0f3; --card: #fff; --side: #fff; --field: #fff; --soft: #f5f6f8; --line: #dcdfe4; --line2: #eceef1; --fg: #18181b; --fg2: #3f3f46; --mut: #71717a; --sel: #f4f4f5; --acc: #1f6feb; --r: 6px; font-size: 12.5px; }
+  .th-c { grid-template-columns: 286px 1fr 384px; }
+  .th-c .mk-top { gap: 14px; }
+  .th-c .mk-tabs { height: auto; padding: 2px; border: 1px solid var(--line); border-radius: var(--r); background: #fff; }
+  .th-c .mk-tabs a { height: 28px; border-radius: 4px; padding: 0 12px; }
+  .th-c .mk-tabs a.on { background: #18181b; color: #fff; }
+  .th-c .mk-logo { background: #18181b; }
+  .th-c .mk-side, .th-c .mk-panel, .th-c .mk-map { margin: 0 8px 8px; border: 1px solid var(--line); border-radius: 8px; }
+  .th-c .mk-side { margin-right: 0; }
+  .th-c .mk-panel { margin-left: 0; }
+  .th-c .mk-res li.sel { box-shadow: inset 3px 0 #18181b; }
+  .th-c .mk-cb.on { background: #18181b; border-color: #18181b; }
+
+  /* ================================================================ D · Carte plein écran (panneaux flottants) */
+  .th-d { --bg: #eceef1; --card: #fff; --side: #fff; --field: #fff; --soft: #f5f7f9; --line: #e1e5ea; --line2: #edf0f3; --fg: #111827; --fg2: #374151; --mut: #6b7280; --sel: #eff5ff; --r: 8px; }
+  .th-d .mk-map { grid-column: 1 / -1; grid-row: 1 / -1; }
+  .th-d .mk-top { position: absolute; inset: 12px 12px auto 12px; height: 46px; padding: 0; gap: 10px; pointer-events: none; }
+  .th-d .mk-top > * { pointer-events: auto; }
+  .th-d .mk-brand { height: 46px; padding: 0 6px 0 8px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(15, 23, 42, .14); gap: 8px; }
+  .th-d .mk-search { order: 0; height: 46px; width: 290px; border: 0; border-radius: 10px; box-shadow: 0 2px 10px rgba(15, 23, 42, .14); }
+  .th-d .mk-brand .mk-env { margin-right: 4px; }
+  .th-d .mk-tabs { height: 38px; padding: 3px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(15, 23, 42, .14); margin-left: 6px; }
+  .th-d .mk-tabs a { border-radius: 7px; padding: 0 14px; }
+  .th-d .mk-tabs a.on { background: var(--acc); color: #fff; }
+  .th-d .mk-actions { background: #fff; border-radius: 10px; box-shadow: 0 2px 10px rgba(15, 23, 42, .14); padding: 7px; }
+  .th-d .mk-menu { top: 52px; right: 82px; }
+  .th-d .mk-side { position: absolute; left: 12px; top: 70px; bottom: 12px; width: 300px; border-radius: 12px; box-shadow: 0 4px 18px rgba(15, 23, 42, .16); z-index: 3; }
+  .th-d .mk-panel { position: absolute; right: 12px; top: 70px; bottom: 12px; width: 380px; border-radius: 12px; box-shadow: 0 4px 18px rgba(15, 23, 42, .16); z-index: 3; }
+  .th-d .mk-legend { left: 324px; border: 0; box-shadow: 0 2px 10px rgba(15, 23, 42, .14); }
+  .th-d .maplibregl-ctrl-top-right { top: 62px; right: 400px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Carte PMR · quatre directions visuelles</h1>
+  <p>Même contenu, quatre habillages. Les cartes sont réelles : on peut zoomer et incliner. Le menu « Nouveau » est affiché ouvert pour montrer le style des menus.</p>
+  <div id="dirs"></div>
+</div>
+
+<script>
+const ICON = {
+  pin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.5-7-12a7 7 0 1 1 14 0c0 5.5-7 12-7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg>',
+  search: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4.3-4.3"/></svg>',
+  plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  down: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  help: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4M12 17h.01"/></svg>',
+  more: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>',
+  user: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>',
+  bld: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h10v17M15 9h4v12M3 21h18M8 7h1m2 0h1M8 11h1m2 0h1M8 15h1m2 0h1"/></svg>',
+  home: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11 12 4l8 7M6 9.5V20h12V9.5"/></svg>',
+  up: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>',
+  edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/></svg>',
+  target: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/><circle cx="12" cy="12" r="4"/></svg>',
+  x: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  check: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg>',
+  sel: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="opacity:.6"><path d="M6 9l6 6 6-6"/></svg>',
+};
+const ST = [['Adapté', '#16a34a', 5], ['Travaux en cours', '#f59e0b', 5], ['En projet', '#7c3aed', 4], ['Non adapté', '#64748b', 7]];
+const RES = [
+  ['Résidence Les Hortensias', '24 Rue Jules Le Grand, Lorient', [2, 2, 2, 3], 'Immeuble · R+4 · 9 logements', true],
+  ['Maison · 17 Rue Jean Jaurès', 'Lanester', [1, 0, 0, 0], 'Maison · plain-pied · 1 logement'],
+  ['Le Ty Glas', '8 Rue de Kerolay, Lorient', [1, 1, 0, 2], 'Immeuble · R+2 · 4 logements'],
+  ['Résidence Les Mouettes', '6 Rue des Fontaines, Larmor-Plage', [1, 2, 1, 1], 'Immeuble · R+3 · 5 logements'],
+  ['Maison de ville', '9 Rue Trottier, Hennebont', [0, 0, 1, 0], 'Maison · R+2 · 1 logement'],
+];
+const bar = (c) => { const t = c.reduce((a, b) => a + b, 0); return `<div class="mk-bar">${c.map((n, i) => n ? `<i style="flex:${n / t};background:${ST[i][1]}"></i>` : '').join('')}</div>`; };
+const sel = (v) => `<span class="mk-sel">${v}${ICON.sel}</span>`;
+const FLOORS = [
+  ['R+4', [['E41', 'T3 · 70,2 m²', 'p'], ['E42', 'T1 · 31,5 m²', 'n']]],
+  ['R+3', [['D31', 'T3 · 67 m²', 't']]],
+  ['R+2', [['C21', 'T4 · 81,7 m²', 'p'], ['C22', 'T2 · 46,3 m²', 'n']]],
+  ['R+1', [['B11', 'T3 · 66,2 m²', 'a'], ['B12', 'T2 · 45 m²', 't']]],
+  ['RDC', [['A01', 'T3 · 68,4 m²', 'a'], ['A02', 'T2 · 47,1 m²', 'n']]],
+];
+const BL = { a: 'Adapté', t: 'Travaux', p: 'Projet', n: 'Non adapté' };
+const COL = { a: '#16a34a', t: '#f59e0b', p: '#7c3aed', n: '#64748b' };
+
+function app(th) {
+  return `<div class="mk-app th-${th}">
+  <header class="mk-top">
+    <div class="mk-brand"><span class="mk-logo">${ICON.pin}</span><b>Carte PMR</b><span class="mk-env" title="Données fictives">Démo</span></div>
+    <nav class="mk-tabs"><a class="on">Carte</a><a>Liste</a></nav>
+    <div class="mk-search">${ICON.search}<span>Rechercher une adresse, un logement…</span><kbd>Ctrl K</kbd></div>
+    <div class="mk-actions">
+      <button class="mk-btn primary">${ICON.plus}Nouveau<span class="caret">${ICON.down}</span></button>
+      <button class="mk-ib" title="Aide">${ICON.help}</button>
+      <button class="mk-ib" title="Plus">${ICON.more}</button>
+      <button class="mk-ib" title="Compte">${ICON.user}</button>
+      <div class="mk-menu">
+        <div class="h">Créer</div>
+        <div class="it on">${ICON.bld}<span><b>Bâtiment</b><small>À partir d’une adresse</small></span></div>
+        <div class="it">${ICON.home}<span><b>Logement</b><small>Dans un bâtiment existant</small></span></div>
+        <hr>
+        <div class="it">${ICON.up}<span><b>Importer un scan</b><small>Fichier GLB exporté de SketchUp</small></span></div>
+      </div>
+    </div>
+  </header>
+  <aside class="mk-side">
+    <div class="mk-sec">
+      <div class="mk-sec-h">Statut PMR <a>Tout désélectionner</a></div>
+      <ul class="mk-check">${ST.map(([l, c, n]) => `<li><span class="mk-cb on">${ICON.check}</span><span class="mk-sw" style="background:${c}"></span>${l}<span class="c">${n}</span></li>`).join('')}</ul>
+    </div>
+    <div class="mk-sec">
+      <div class="mk-sec-h">Critères</div>
+      <div class="mk-grid">
+        <label>Ville${sel('Toutes')}</label><label>Type de bâtiment${sel('Tous')}</label>
+        <label>Étage${sel('Tous')}</label><label>Ascenseur${sel('Indifférent')}</label>
+        <label>Scan 3D${sel('Indifférent')}</label>
+      </div>
+    </div>
+    <div class="mk-sec">
+      <div class="mk-sec-h">Bâtiments <span class="n">6 · 21 logements</span></div>
+      <ul class="mk-res">${RES.map(([n, a, c, m, s]) => `<li class="${s ? 'sel' : ''}"><b>${n}</b><span class="ad">${a}</span>${bar(c)}<span class="mt">${m}</span></li>`).join('')}</ul>
+    </div>
+  </aside>
+  <main class="mk-map"><div class="map"></div>
+    <div class="mk-legend"><div class="t">Statut PMR</div>${ST.map(([l, c, n]) => `<div class="r"><span class="mk-sw" style="background:${c}"></span>${l}<b>${n}</b></div>`).join('')}</div>
+  </main>
+  <aside class="mk-panel">
+    <div class="mk-ph">
+      <div class="mk-crumbs"><span><a>Bâtiments</a> / Lorient</span><span class="acts"><button class="mk-ib" title="Centrer">${ICON.target}</button><button class="mk-btn">${ICON.edit}Modifier</button><button class="mk-ib" title="Fermer">${ICON.x}</button></span></div>
+      <h3>Résidence Les Hortensias</h3><div class="ad">24 Rue Jules Le Grand, 56100 Lorient</div>
+    </div>
+    <dl class="mk-facts"><div><dt>Type</dt><dd>Immeuble</dd></div><div><dt>Niveaux</dt><dd>R+4</dd></div><div><dt>Ascenseur</dt><dd>Oui</dd></div><div><dt>Logements</dt><dd>9</dd></div></dl>
+    <div class="mk-pb">
+      <div><div class="h">Répartition</div>${bar([2, 2, 2, 3]).replace('mk-bar', 'mk-bar" style="height:8px')}
+        <div class="mk-dist">${ST.map(([l, c], i) => `<span><span class="mk-sw" style="background:${c}"></span>${l} <b>${[2, 2, 2, 3][i]}</b></span>`).join('')}</div></div>
+      <div><div class="h">Logements par étage <a>+ Ajouter un logement</a></div>
+        <div class="mk-floors">${FLOORS.map(([f, us]) => `<div class="mk-fl"><span>${f}</span><div class="mk-units">${us.map(([p, d, s]) => `<div class="mk-u" style="--c:${COL[s]}"><span class="l1"><b>${p}</b><span class="mk-badge b-${s}">${BL[s]}</span></span><small>${d}</small></div>`).join('')}</div></div>`).join('')}</div>
+      </div>
+    </div>
+  </aside>
+</div>`;
+}
+
+const DIRS = [
+  ['a', 'Classique clair', 'Fond blanc, onglets soulignés, angles presque droits, cases à cocher. Sobre, lisible, proche d’un outil SIG ou d’un logiciel de gestion de patrimoine.'],
+  ['b', 'Bandeau sombre', 'Barre du haut bleu nuit, le reste clair. Allure « logiciel d’entreprise », identité forte, l’en-tête se distingue nettement du contenu.'],
+  ['c', 'Gris neutre', 'Fond gris, panneaux blancs posés dessus, noir comme couleur d’action secondaire. Style SaaS moderne et dense, très peu de couleur hors statuts.'],
+  ['d', 'Carte plein écran', 'La carte occupe tout l’écran, recherche, filtres et fiche flottent par-dessus (façon Google Maps). Le plus immersif, et le plus naturel sur téléphone.'],
+];
+document.getElementById('dirs').innerHTML = DIRS.map(([k, t, d], i) => `<section class="dir"><div class="dir-h"><span class="k">${'ABCD'[i]}</span><h2>${t}</h2><span>${d}</span></div>${app(k)}</section>`).join('');
+
+// cartes réelles (même fond et même 3D que le site)
+function ring(c, size = 34, stroke = 6, selected = false) {
+  const t = c.reduce((a, b) => a + b, 0), r = (size - stroke) / 2 - 1, cx = size / 2, C = 2 * Math.PI * r;
+  let off = 0, arcs = '';
+  c.forEach((n, i) => { if (!n) return; const len = (n / t) * C; arcs += `<circle cx="${cx}" cy="${cx}" r="${r}" fill="none" stroke="${ST[i][1]}" stroke-width="${stroke}" stroke-dasharray="${Math.max(0, len - (t > 1 ? 1.5 : 0))} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 ${cx} ${cx})"/>`; off += len; });
+  return `<svg width="${size}" height="${size}"><circle cx="${cx}" cy="${cx}" r="${r + stroke / 2}" fill="#fff"/>${arcs}<text x="${cx}" y="${cx}" dy=".35em" text-anchor="middle" font-size="${size * .36}" font-weight="700" fill="#111827" font-family="Segoe UI, sans-serif">${t}</text></svg>${selected ? '' : ''}`;
+}
+const PTS = [[-3.358859, 47.750142, [2, 2, 2, 3], true], [-3.362312, 47.763034, [1, 0, 0, 0]], [-3.37333, 47.739408, [1, 1, 0, 2]]];
+document.querySelectorAll('.mk-app').forEach((app) => {
+  const d = app.classList.contains('th-d');
+  const map = new maplibregl.Map({ container: app.querySelector('.map'), style: 'https://tiles.openfreemap.org/styles/positron', center: d ? [-3.3635, 47.7505] : [-3.3625, 47.7515], zoom: 14.7, pitch: 52, bearing: -18, attributionControl: { compact: true } });
+  map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  map.on('load', () => {
+    const sym = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;
+    map.addLayer({ id: 'b3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 13.5,
+      paint: { 'fill-extrusion-color': '#e3e5e9', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 6], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': .85 } }, sym);
+  });
+  PTS.forEach(([lon, lat, c, s]) => {
+    const el = document.createElement('div');
+    el.className = 'mk-mk';
+    el.innerHTML = ring(c, s ? 42 : 34, s ? 7 : 6);
+    if (s) el.style.outline = '2.5px solid #1f6feb', el.style.borderRadius = '50%', el.style.outlineOffset = '2px';
+    new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
+  });
+});
+</script>
+</body>
+</html>

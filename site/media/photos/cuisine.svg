@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" font-family="Segoe UI, system-ui, sans-serif">
+<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe2f6"/><stop offset="1" stop-color="#eef4fb"/></linearGradient>
+  <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f1ec"/><stop offset="1" stop-color="#e6e2da"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a9cdea"/><stop offset="1" stop-color="#6f9fc6"/></linearGradient>
+</defs>
+<rect width="1200" height="800" fill="#f2efe9"/>
+<rect width="1200" height="520" fill="#f2efe9"/><rect y="520" width="1200" height="280" fill="#d8c7ad"/><rect x="120" y="120" width="960" height="150" fill="#e4dccd"/><rect x="130" y="130" width="148" height="130" rx="4" fill="#ece6da" stroke="#d4cab8"/><rect x="288" y="130" width="148" height="130" rx="4" fill="#ece6da" stroke="#d4cab8"/><rect x="446" y="130" width="148" height="130" rx="4" fill="#ece6da" stroke="#d4cab8"/><rect x="604" y="130" width="148" height="130" rx="4" fill="#ece6da" stroke="#d4cab8"/><rect x="762" y="130" width="148" height="130" rx="4" fill="#ece6da" stroke="#d4cab8"/><rect x="920" y="130" width="148" height="130" rx="4" fill="#ece6da" stroke="#d4cab8"/><rect x="120" y="420" width="960" height="26" fill="#8aa1b1"/><rect x="120" y="446" width="960" height="150" fill="#e4dccd"/><rect x="420" y="446" width="320" height="150" fill="#f2efe9"/><text x="580" y="530" font-size="20" fill="#5b6270" text-anchor="middle">espace libre sous évier</text><rect x="470" y="404" width="110" height="20" rx="5" fill="#c7ced6"/><rect x="800" y="408" width="160" height="12" rx="3" fill="#1b1f24"/><path d="M100 420 L100 380" stroke="#1f6feb" stroke-width="3"/><path d="M100 600 L100 640" stroke="#1f6feb" stroke-width="3"/><text x="60" y="520" font-size="20" fill="#1f6feb" text-anchor="middle" transform="rotate(-90 60 520)">0,80 m</text>
+<g transform="translate(24 54)"><rect x="0" y="-30" width="172" height="30" rx="15" fill="#1b1f24" fill-opacity=".55"/>
+<text x="86" y="-10" font-size="15" fill="#fff" text-anchor="middle">Illustration fictive</text></g>
+</svg>

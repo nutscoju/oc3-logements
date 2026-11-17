@@ -1,0 +1,1821 @@
+{
+  "version": 1,
+  "avertissement": "Données entièrement fictives (maquette). Téléphones dans les plages réservées à la fiction par l'ARCEP, e-mails en .example.",
+  "batiments": [
+    {
+      "id": "b-hortensias",
+      "nom": "Résidence Les Hortensias",
+      "type": "immeuble",
+      "adresse": {
+        "label": "24 Rue Jules Le Grand 56100 Lorient",
+        "ville": "Lorient",
+        "codePostal": "56100"
+      },
+      "lat": 47.750142,
+      "lon": -3.358859,
+      "etages": 4,
+      "ascenseur": true,
+      "photos": [
+        {
+          "src": "media/photos/facade-hortensias.svg",
+          "legende": "Façade sur rue"
+        },
+        {
+          "src": "media/photos/hall-ascenseur.svg",
+          "legende": "Hall d'entrée et ascenseur"
+        }
+      ],
+      "notes": "Bailleur fictif « Habitat Exemple ». Hall de plain-pied, ascenseur desservant tous les niveaux.",
+      "majLe": "2026-10-02",
+      "acc": {
+        "acces": {
+          "etat": "oui",
+          "sous": {},
+          "infos": {},
+          "equip": [
+            "rampe_ext"
+          ],
+          "perso": [
+            {
+              "label": "Porte automatique à l’entrée du hall",
+              "ok": true
+            }
+          ]
+        },
+        "entree": {
+          "etat": "oui",
+          "sous": {
+            "porte90": "oui",
+            "interphone": "oui",
+            "boucle": "non"
+          },
+          "infos": {
+            "boucle": [
+              "Prévue en 2027",
+              "Devis demandé à Bâti Exemple"
+            ],
+            "porte90": [
+              "Porte automatique, 1,10 m"
+            ]
+          }
+        },
+        "communs": {
+          "etat": "oui",
+          "sous": {
+            "largeur_escalier": "oui",
+            "boite_lettres": "oui"
+          },
+          "infos": {}
+        },
+        "escalier": {
+          "etat": "oui",
+          "sous": {
+            "largeur120": "non",
+            "eclairage": "oui",
+            "main_courante": "oui"
+          },
+          "infos": {
+            "largeur120": [
+              "1,05 m entre mains courantes"
+            ]
+          }
+        },
+        "ascenseur": {
+          "etat": "oui",
+          "sous": {},
+          "infos": {
+            "_": [
+              "Cabine 1,10 × 1,40 m, norme à vérifier"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "b-lanester",
+      "nom": "",
+      "type": "maison",
+      "adresse": {
+        "label": "17 Rue Jean Jaurès 56600 Lanester",
+        "ville": "Lanester",
+        "codePostal": "56600"
+      },
+      "lat": 47.763034,
+      "lon": -3.362312,
+      "etages": 0,
+      "ascenseur": false,
+      "photos": [
+        {
+          "src": "media/photos/maison-lanester.svg",
+          "legende": "Entrée avec rampe à 5 %"
+        }
+      ],
+      "notes": "Maison de plain-pied, rampe d'accès réalisée en 2025.",
+      "majLe": "2026-09-15",
+      "acc": {
+        "acces": {
+          "etat": "oui",
+          "sous": {},
+          "infos": {},
+          "equip": [
+            "rampe_ext"
+          ],
+          "perso": [
+            {
+              "label": "Palier 1,50 × 1,50 m devant la porte",
+              "ok": true
+            }
+          ]
+        },
+        "entree": {
+          "etat": "oui",
+          "sous": {
+            "porte90": "oui",
+            "interphone": "non",
+            "boucle": "non"
+          },
+          "infos": {}
+        }
+      }
+    },
+    {
+      "id": "b-kerolay",
+      "nom": "Le Ty Glas",
+      "type": "immeuble",
+      "adresse": {
+        "label": "8 Rue de Kerolay 56100 Lorient",
+        "ville": "Lorient",
+        "codePostal": "56100"
+      },
+      "lat": 47.739408,
+      "lon": -3.37333,
+      "etages": 2,
+      "ascenseur": false,
+      "photos": [
+        {
+          "src": "media/photos/facade-kerolay.svg",
+          "legende": "Façade"
+        }
+      ],
+      "notes": "Petit collectif sans ascenseur : seuls les logements du RDC sont adaptables.",
+      "majLe": "2026-06-20",
+      "acc": {
+        "acces": {
+          "etat": "oui",
+          "sous": {},
+          "infos": {},
+          "equip": [],
+          "perso": [
+            {
+              "label": "Entrée de plain-pied côté cour",
+              "ok": true
+            }
+          ]
+        },
+        "entree": {
+          "etat": "oui",
+          "sous": {
+            "porte90": "non",
+            "interphone": "oui",
+            "boucle": "non"
+          },
+          "infos": {
+            "porte90": [
+              "0,83 m"
+            ]
+          }
+        },
+        "communs": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "escalier": {
+          "etat": "oui",
+          "sous": {
+            "largeur120": "non",
+            "eclairage": "oui",
+            "main_courante": "non"
+          },
+          "infos": {
+            "main_courante": [
+              "Main courante d’un seul côté"
+            ]
+          }
+        },
+        "ascenseur": {
+          "etat": "non",
+          "sous": {},
+          "infos": {
+            "_": [
+              "Pas d’ascenseur"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "b-hennebont",
+      "nom": "Maison de ville",
+      "type": "maison",
+      "adresse": {
+        "label": "9 Rue Trottier 56700 Hennebont",
+        "ville": "Hennebont",
+        "codePostal": "56700"
+      },
+      "lat": 47.805399,
+      "lon": -3.278105,
+      "etages": 2,
+      "ascenseur": false,
+      "photos": [
+        {
+          "src": "media/photos/maison-hennebont.svg",
+          "legende": "Façade sur rue"
+        }
+      ],
+      "notes": "Triplex. Étude en cours : monte-escalier ou réaménagement d'une chambre au RDC.",
+      "majLe": "2026-11-10",
+      "acc": {
+        "acces": {
+          "etat": "non",
+          "sous": {},
+          "infos": {},
+          "equip": [
+            "escalier_ext"
+          ]
+        },
+        "entree": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        }
+      }
+    },
+    {
+      "id": "b-mouettes",
+      "nom": "Résidence Les Mouettes",
+      "type": "immeuble",
+      "adresse": {
+        "label": "6 Rue des Fontaines 56260 Larmor-Plage",
+        "ville": "Larmor-Plage",
+        "codePostal": "56260"
+      },
+      "lat": 47.708993,
+      "lon": -3.383326,
+      "etages": 3,
+      "ascenseur": true,
+      "photos": [
+        {
+          "src": "media/photos/facade-mouettes.svg",
+          "legende": "Façade côté jardin"
+        }
+      ],
+      "notes": "Programme d'adaptation par tranches 2026-2027.",
+      "majLe": "2026-10-28",
+      "acc": {
+        "acces": {
+          "etat": "oui",
+          "sous": {},
+          "infos": {},
+          "equip": [
+            "rampe_ext",
+            "escalier_ext"
+          ]
+        },
+        "entree": {
+          "etat": "oui",
+          "sous": {
+            "porte90": "oui",
+            "interphone": "oui",
+            "boucle": "oui"
+          },
+          "infos": {}
+        },
+        "communs": {
+          "etat": "oui",
+          "sous": {
+            "largeur_escalier": "oui",
+            "boite_lettres": "non"
+          },
+          "infos": {
+            "boite_lettres": [
+              "Boîtes à 1,60 m, abaissement prévu en tranche 2"
+            ]
+          }
+        },
+        "escalier": {
+          "etat": "oui",
+          "sous": {
+            "largeur120": "oui",
+            "eclairage": "oui",
+            "main_courante": "oui"
+          },
+          "infos": {}
+        },
+        "ascenseur": {
+          "etat": "oui",
+          "sous": {},
+          "infos": {}
+        }
+      }
+    },
+    {
+      "id": "b-portlouis",
+      "nom": "",
+      "type": "maison",
+      "adresse": {
+        "label": "14 Grande Rue 56290 Port-Louis",
+        "ville": "Port-Louis",
+        "codePostal": "56290"
+      },
+      "lat": 47.707345,
+      "lon": -3.353874,
+      "etages": 1,
+      "ascenseur": false,
+      "photos": [
+        {
+          "src": "media/photos/maison-portlouis.svg",
+          "legende": "Façade, deux marches à l'entrée"
+        }
+      ],
+      "notes": "Maison ancienne en pierre. Diagnostic accessibilité à programmer.",
+      "majLe": "2026-04-03",
+      "acc": {
+        "acces": {
+          "etat": "non",
+          "sous": {},
+          "infos": {},
+          "equip": [
+            "escalier_ext"
+          ],
+          "perso": [
+            {
+              "label": "Deux marches (≈ 30 cm)",
+              "ok": true
+            }
+          ]
+        },
+        "entree": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        }
+      }
+    }
+  ],
+  "logements": [
+    {
+      "id": "l-hort-a01",
+      "batimentId": "b-hortensias",
+      "etage": 0,
+      "niveaux": 1,
+      "porte": "A01",
+      "pieces": 3,
+      "surface": 68.4,
+      "statut": "adapte",
+      "photos": [
+        {
+          "src": "media/photos/salle-eau.svg",
+          "legende": "Salle d'eau, douche à l'italienne"
+        },
+        {
+          "src": "media/photos/cuisine.svg",
+          "legende": "Cuisine, plan de travail abaissé"
+        },
+        {
+          "src": "media/photos/sejour.svg",
+          "legende": "Séjour"
+        }
+      ],
+      "scan": {
+        "src": "media/scans/appartement-r0.glb",
+        "nom": "appartement-r0.glb",
+        "format": "glb",
+        "taille": 5753812,
+        "date": "2026-11-17",
+        "note": "Vrai relevé (scanner → SketchUp → GLB), allégé pour le web : 213 Mo → 5,5 Mo. Rattaché ici à une adresse fictive."
+      },
+      "infos": [
+        {
+          "label": "Accès",
+          "valeur": "Hall de plain-pied, porte d'entrée 0,90 m"
+        },
+        {
+          "label": "Salle d'eau",
+          "valeur": "Douche à l'italienne, siège relevable, barres d'appui"
+        },
+        {
+          "label": "Cuisine",
+          "valeur": "Plan de travail à 0,80 m, espace libre sous évier"
+        },
+        {
+          "label": "Stationnement",
+          "valeur": "Place adaptée n° 3"
+        },
+        {
+          "label": "Occupation",
+          "valeur": "Occupé"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Gestionnaire",
+          "nom": "Agence Habitat Exemple",
+          "tel": "02 61 91 10 01",
+          "email": "gestion@habitat-exemple.example"
+        },
+        {
+          "role": "Ergothérapeute",
+          "nom": "Camille Exemple",
+          "tel": "06 39 98 20 11",
+          "email": ""
+        }
+      ],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2024-11-18",
+          "libelle": "Diagnostic accessibilité"
+        },
+        {
+          "date": "2025-06-30",
+          "libelle": "Fin des travaux d'adaptation"
+        },
+        {
+          "date": "2026-11-17",
+          "libelle": "Relevé scanner 3D"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-09-12",
+      "acc": {
+        "parking": {
+          "etat": "oui",
+          "sous": {
+            "meme_niveau": "oui"
+          },
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "oui"
+          },
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "oui",
+          "sous": {
+            "cuisine_passage": "oui",
+            "plan_travail": "oui",
+            "cote_lit": "oui",
+            "sdb_manoeuvre": "oui",
+            "sdb_ressaut": "oui",
+            "lavabo": "oui",
+            "douche": "oui",
+            "wc_usage": "oui",
+            "sejour": "oui"
+          },
+          "infos": {}
+        },
+        "balcon": {
+          "etat": "oui",
+          "sous": {
+            "balcon_porte80": "oui",
+            "balcon_ressaut": "oui"
+          },
+          "infos": {
+            "balcon_ressaut": [
+              "Seuil plat"
+            ]
+          }
+        }
+      },
+      "loyer": 640
+    },
+    {
+      "id": "l-hort-a02",
+      "batimentId": "b-hortensias",
+      "etage": 0,
+      "niveaux": 1,
+      "porte": "A02",
+      "pieces": 2,
+      "surface": 47.1,
+      "statut": "non_adapte",
+      "photos": [],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Accès",
+          "valeur": "Hall de plain-pied"
+        },
+        {
+          "label": "Salle d'eau",
+          "valeur": "Baignoire"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Gestionnaire",
+          "nom": "Agence Habitat Exemple",
+          "tel": "02 61 91 10 01",
+          "email": "gestion@habitat-exemple.example"
+        }
+      ],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2024-11-18",
+          "libelle": "Diagnostic accessibilité"
+        }
+      ],
+      "notes": "Adaptable (salle d'eau à reprendre).",
+      "majLe": "2024-11-18",
+      "acc": {
+        "parking": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        }
+      },
+      "loyer": 450
+    },
+    {
+      "id": "l-hort-b11",
+      "batimentId": "b-hortensias",
+      "etage": 1,
+      "niveaux": 1,
+      "porte": "B11",
+      "pieces": 3,
+      "surface": 66.2,
+      "statut": "adapte",
+      "photos": [
+        {
+          "src": "media/photos/salle-eau.svg",
+          "legende": "Salle d'eau"
+        }
+      ],
+      "scan": {
+        "src": "media/scans/hortensias-b11.glb",
+        "nom": "hortensias-b11.glb",
+        "format": "glb",
+        "taille": 69272,
+        "date": "2026-09-12",
+        "note": "Modèle d'exemple généré (pas un vrai relevé)"
+      },
+      "infos": [
+        {
+          "label": "Accès",
+          "valeur": "Ascenseur"
+        },
+        {
+          "label": "Salle d'eau",
+          "valeur": "Douche à l'italienne"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Gestionnaire",
+          "nom": "Agence Habitat Exemple",
+          "tel": "02 61 91 10 01",
+          "email": "gestion@habitat-exemple.example"
+        }
+      ],
+      "documents": [
+        {
+          "titre": "Plan du logement (modèle d’exemple)",
+          "src": "media/docs/plan-hortensias-b11.svg",
+          "type": "svg",
+          "date": "2026-09-12"
+        }
+      ],
+      "historique": [
+        {
+          "date": "2025-02-10",
+          "libelle": "Fin des travaux d'adaptation"
+        },
+        {
+          "date": "2026-09-12",
+          "libelle": "Modélisation 3D (exemple)"
+        }
+      ],
+      "notes": "",
+      "majLe": "2025-02-10",
+      "acc": {
+        "parking": {
+          "etat": "oui",
+          "sous": {
+            "meme_niveau": "non",
+            "par_ascenseur": "oui"
+          },
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "oui"
+          },
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "oui",
+          "sous": {
+            "cuisine_passage": "oui",
+            "plan_travail": "oui",
+            "cote_lit": "oui",
+            "sdb_manoeuvre": "oui",
+            "sdb_ressaut": "oui",
+            "lavabo": "oui",
+            "douche": "oui",
+            "wc_usage": "oui",
+            "sejour": "oui"
+          },
+          "infos": {}
+        }
+      },
+      "loyer": 640
+    },
+    {
+      "id": "l-hort-b12",
+      "batimentId": "b-hortensias",
+      "etage": 1,
+      "niveaux": 1,
+      "porte": "B12",
+      "pieces": 2,
+      "surface": 45,
+      "statut": "travaux",
+      "photos": [],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Travaux",
+          "valeur": "Remplacement baignoire par douche, élargissement porte SDE"
+        },
+        {
+          "label": "Fin prévue",
+          "valeur": "Décembre 2026"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Entreprise",
+          "nom": "Bâti Exemple SARL",
+          "tel": "02 61 91 10 22",
+          "email": "chantier@bati-exemple.example"
+        }
+      ],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2026-10-05",
+          "libelle": "Début des travaux"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-10-05",
+      "acc": {
+        "parking": {
+          "etat": "oui",
+          "sous": {
+            "meme_niveau": "non",
+            "par_ascenseur": "oui"
+          },
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "non"
+          },
+          "infos": {
+            "portes90": [
+              "Élargissement en cours"
+            ]
+          }
+        },
+        "unite_vie": {
+          "etat": "oui",
+          "sous": {
+            "cuisine_passage": "oui",
+            "plan_travail": "non",
+            "cote_lit": "oui",
+            "sdb_manoeuvre": "oui",
+            "sdb_ressaut": "non",
+            "lavabo": "oui",
+            "douche": "non",
+            "wc_usage": "oui",
+            "sejour": "oui"
+          },
+          "infos": {
+            "douche": [
+              "Remplacement de la baignoire en cours"
+            ],
+            "plan_travail": [
+              "À abaisser (0,90 m actuellement)"
+            ]
+          }
+        }
+      },
+      "loyer": 440
+    },
+    {
+      "id": "l-hort-c21",
+      "batimentId": "b-hortensias",
+      "etage": 2,
+      "niveaux": 1,
+      "porte": "C21",
+      "pieces": 4,
+      "surface": 81.7,
+      "statut": "projet",
+      "photos": [],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Projet",
+          "valeur": "Adaptation complète, demande de financement déposée"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Chargé d'opération",
+          "nom": "Service Patrimoine (fictif)",
+          "tel": "02 61 91 10 05",
+          "email": ""
+        }
+      ],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2026-07-01",
+          "libelle": "Inscription au programme 2027"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-07-01",
+      "acc": {
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "non"
+          },
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        }
+      },
+      "loyer": 740
+    },
+    {
+      "id": "l-hort-c22",
+      "batimentId": "b-hortensias",
+      "etage": 2,
+      "niveaux": 1,
+      "porte": "C22",
+      "pieces": 2,
+      "surface": 46.3,
+      "statut": "non_adapte",
+      "photos": [],
+      "scan": null,
+      "infos": [],
+      "contacts": [],
+      "documents": [],
+      "historique": [],
+      "notes": "",
+      "majLe": "2024-11-18",
+      "acc": {
+        "parking": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        }
+      },
+      "loyer": null
+    },
+    {
+      "id": "l-hort-d31",
+      "batimentId": "b-hortensias",
+      "etage": 3,
+      "niveaux": 1,
+      "porte": "D31",
+      "pieces": 3,
+      "surface": 67,
+      "statut": "travaux",
+      "photos": [],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Travaux",
+          "valeur": "Salle d'eau et volets roulants motorisés"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Entreprise",
+          "nom": "Bâti Exemple SARL",
+          "tel": "02 61 91 10 22",
+          "email": "chantier@bati-exemple.example"
+        }
+      ],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2026-09-21",
+          "libelle": "Début des travaux"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-09-21",
+      "acc": {
+        "parking": {
+          "etat": "oui",
+          "sous": {
+            "meme_niveau": "non",
+            "par_ascenseur": "oui"
+          },
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "non"
+          },
+          "infos": {
+            "portes90": [
+              "Élargissement en cours"
+            ]
+          }
+        },
+        "unite_vie": {
+          "etat": "oui",
+          "sous": {
+            "cuisine_passage": "oui",
+            "plan_travail": "non",
+            "cote_lit": "oui",
+            "sdb_manoeuvre": "oui",
+            "sdb_ressaut": "non",
+            "lavabo": "oui",
+            "douche": "non",
+            "wc_usage": "oui",
+            "sejour": "oui"
+          },
+          "infos": {
+            "douche": [
+              "Remplacement de la baignoire en cours"
+            ],
+            "plan_travail": [
+              "À abaisser (0,90 m actuellement)"
+            ]
+          }
+        }
+      },
+      "loyer": 610
+    },
+    {
+      "id": "l-hort-e41",
+      "batimentId": "b-hortensias",
+      "etage": 4,
+      "niveaux": 1,
+      "porte": "E41",
+      "pieces": 3,
+      "surface": 70.2,
+      "statut": "projet",
+      "photos": [],
+      "scan": null,
+      "infos": [],
+      "contacts": [],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2026-07-01",
+          "libelle": "Inscription au programme 2027"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-07-01",
+      "acc": {
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "non"
+          },
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        }
+      },
+      "loyer": 620
+    },
+    {
+      "id": "l-hort-e42",
+      "batimentId": "b-hortensias",
+      "etage": 4,
+      "niveaux": 1,
+      "porte": "E42",
+      "pieces": 1,
+      "surface": 31.5,
+      "statut": "non_adapte",
+      "photos": [],
+      "scan": null,
+      "infos": [],
+      "contacts": [],
+      "documents": [],
+      "historique": [],
+      "notes": "",
+      "majLe": "2024-11-18",
+      "acc": {
+        "parking": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        }
+      },
+      "loyer": 320
+    },
+    {
+      "id": "l-lanester",
+      "batimentId": "b-lanester",
+      "etage": 0,
+      "niveaux": 1,
+      "porte": "",
+      "pieces": 4,
+      "surface": 92,
+      "statut": "adapte",
+      "photos": [
+        {
+          "src": "media/photos/maison-lanester.svg",
+          "legende": "Entrée et rampe"
+        },
+        {
+          "src": "media/photos/salle-eau.svg",
+          "legende": "Salle d'eau"
+        },
+        {
+          "src": "media/photos/sejour.svg",
+          "legende": "Séjour"
+        }
+      ],
+      "scan": {
+        "src": "media/scans/lanester-maison.glb",
+        "nom": "lanester-maison.glb",
+        "format": "glb",
+        "taille": 79380,
+        "date": "2026-09-03",
+        "note": "Modèle d'exemple généré (pas un vrai relevé)"
+      },
+      "infos": [
+        {
+          "label": "Accès",
+          "valeur": "Rampe 5 % sur 7 m, palier 1,50 × 1,50 m, main courante"
+        },
+        {
+          "label": "Stationnement",
+          "valeur": "Place adaptée 3,30 m sur la parcelle"
+        },
+        {
+          "label": "Salle d'eau",
+          "valeur": "Douche à l'italienne"
+        },
+        {
+          "label": "Occupation",
+          "valeur": "Occupé"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Propriétaire bailleur",
+          "nom": "SCI Exemple",
+          "tel": "02 61 91 20 40",
+          "email": "contact@sci-exemple.example"
+        },
+        {
+          "role": "Maître d'œuvre",
+          "nom": "Atelier Exemple",
+          "tel": "06 39 98 20 52",
+          "email": "atelier@archi-exemple.example"
+        }
+      ],
+      "documents": [
+        {
+          "titre": "Plan de la maison et de la rampe",
+          "src": "media/docs/plan-lanester-maison.svg",
+          "type": "svg",
+          "date": "2026-09-03"
+        }
+      ],
+      "historique": [
+        {
+          "date": "2025-01-14",
+          "libelle": "Dépôt de la déclaration préalable (rampe)"
+        },
+        {
+          "date": "2025-05-22",
+          "libelle": "Réception des travaux"
+        },
+        {
+          "date": "2026-09-03",
+          "libelle": "Relevé scanner 3D"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-09-15",
+      "acc": {
+        "parking": {
+          "etat": "oui",
+          "sous": {
+            "meme_niveau": "oui"
+          },
+          "infos": {
+            "meme_niveau": [
+              "Place 3,30 m sur la parcelle"
+            ]
+          }
+        },
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "oui"
+          },
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "oui",
+          "sous": {
+            "cuisine_passage": "oui",
+            "plan_travail": "oui",
+            "cote_lit": "oui",
+            "sdb_manoeuvre": "oui",
+            "sdb_ressaut": "oui",
+            "lavabo": "oui",
+            "douche": "oui",
+            "wc_usage": "oui",
+            "sejour": "oui"
+          },
+          "infos": {}
+        }
+      },
+      "loyer": 800
+    },
+    {
+      "id": "l-ker-1",
+      "batimentId": "b-kerolay",
+      "etage": 0,
+      "niveaux": 1,
+      "porte": "1",
+      "pieces": 2,
+      "surface": 44.8,
+      "statut": "adapte",
+      "photos": [
+        {
+          "src": "media/photos/cuisine.svg",
+          "legende": "Cuisine"
+        }
+      ],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Accès",
+          "valeur": "Entrée de plain-pied côté cour"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Syndic",
+          "nom": "Cabinet Exemple",
+          "tel": "02 61 91 30 15",
+          "email": "syndic@cabinet-exemple.example"
+        }
+      ],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2023-10-02",
+          "libelle": "Fin des travaux d'adaptation"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-06-20",
+      "acc": {
+        "parking": {
+          "etat": "oui",
+          "sous": {
+            "meme_niveau": "oui"
+          },
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "oui"
+          },
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "oui",
+          "sous": {
+            "cuisine_passage": "oui",
+            "plan_travail": "oui",
+            "cote_lit": "oui",
+            "sdb_manoeuvre": "oui",
+            "sdb_ressaut": "oui",
+            "lavabo": "oui",
+            "douche": "oui",
+            "wc_usage": "oui",
+            "sejour": "oui"
+          },
+          "infos": {}
+        }
+      },
+      "loyer": 470
+    },
+    {
+      "id": "l-ker-2",
+      "batimentId": "b-kerolay",
+      "etage": 0,
+      "niveaux": 1,
+      "porte": "2",
+      "pieces": 3,
+      "surface": 61.5,
+      "statut": "travaux",
+      "photos": [],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Travaux",
+          "valeur": "Création d'une entrée de plain-pied, salle d'eau"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Entreprise",
+          "nom": "Bâti Exemple SARL",
+          "tel": "02 61 91 10 22",
+          "email": ""
+        }
+      ],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2026-06-15",
+          "libelle": "Début des travaux"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-06-20",
+      "acc": {
+        "parking": {
+          "etat": "oui",
+          "sous": {
+            "meme_niveau": "non",
+            "par_ascenseur": "oui"
+          },
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "non"
+          },
+          "infos": {
+            "portes90": [
+              "Élargissement en cours"
+            ]
+          }
+        },
+        "unite_vie": {
+          "etat": "oui",
+          "sous": {
+            "cuisine_passage": "oui",
+            "plan_travail": "non",
+            "cote_lit": "oui",
+            "sdb_manoeuvre": "oui",
+            "sdb_ressaut": "non",
+            "lavabo": "oui",
+            "douche": "non",
+            "wc_usage": "oui",
+            "sejour": "oui"
+          },
+          "infos": {
+            "douche": [
+              "Remplacement de la baignoire en cours"
+            ],
+            "plan_travail": [
+              "À abaisser (0,90 m actuellement)"
+            ]
+          }
+        }
+      },
+      "loyer": 590
+    },
+    {
+      "id": "l-ker-3",
+      "batimentId": "b-kerolay",
+      "etage": 1,
+      "niveaux": 1,
+      "porte": "3",
+      "pieces": 3,
+      "surface": 62,
+      "statut": "non_adapte",
+      "photos": [],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Accès",
+          "valeur": "Escalier uniquement"
+        }
+      ],
+      "contacts": [],
+      "documents": [],
+      "historique": [],
+      "notes": "",
+      "majLe": "2026-06-20",
+      "acc": {
+        "parking": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        }
+      },
+      "loyer": 600
+    },
+    {
+      "id": "l-ker-4",
+      "batimentId": "b-kerolay",
+      "etage": 2,
+      "niveaux": 1,
+      "porte": "4",
+      "pieces": 2,
+      "surface": 43.9,
+      "statut": "non_adapte",
+      "photos": [],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Accès",
+          "valeur": "Escalier uniquement"
+        }
+      ],
+      "contacts": [],
+      "documents": [],
+      "historique": [],
+      "notes": "",
+      "majLe": "2026-06-20",
+      "acc": {
+        "parking": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        }
+      },
+      "loyer": 440
+    },
+    {
+      "id": "l-henne",
+      "batimentId": "b-hennebont",
+      "etage": 0,
+      "niveaux": 3,
+      "porte": "",
+      "pieces": 5,
+      "surface": 104.6,
+      "statut": "projet",
+      "photos": [
+        {
+          "src": "media/photos/maison-hennebont.svg",
+          "legende": "Façade"
+        },
+        {
+          "src": "media/photos/escalier.svg",
+          "legende": "Escalier, projet de monte-escalier"
+        }
+      ],
+      "scan": {
+        "src": "media/scans/hennebont-triplex.glb",
+        "nom": "hennebont-triplex.glb",
+        "format": "glb",
+        "taille": 85672,
+        "date": "2026-11-10",
+        "note": "Modèle provisoire : sera remplacé par l'export réel du triplex"
+      },
+      "infos": [
+        {
+          "label": "Niveaux",
+          "valeur": "RDC (séjour, cuisine), R+1 (2 chambres), R+2 (chambre, salle de bain)"
+        },
+        {
+          "label": "Escalier",
+          "valeur": "Droit, 16 marches par niveau, largeur 0,90 m"
+        },
+        {
+          "label": "Pistes étudiées",
+          "valeur": "Monte-escalier sur rail ou chambre + salle d'eau au RDC"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Chargé d'études",
+          "nom": "Bureau d'études Exemple",
+          "tel": "02 61 91 40 08",
+          "email": "etudes@be-exemple.example"
+        }
+      ],
+      "documents": [
+        {
+          "titre": "Plan du rez-de-chaussée",
+          "src": "media/docs/plan-hennebont-rdc.svg",
+          "type": "svg",
+          "date": "2026-11-10"
+        }
+      ],
+      "historique": [
+        {
+          "date": "2026-11-10",
+          "libelle": "Relevé scanner 3D des trois niveaux"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-11-10",
+      "acc": {
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "non"
+          },
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "escalier_log": {
+          "etat": "non",
+          "sous": {},
+          "infos": {
+            "_": [
+              "Escalier droit, 16 marches par niveau",
+              "Monte-escalier sur rail envisagé"
+            ]
+          }
+        }
+      },
+      "loyer": 930
+    },
+    {
+      "id": "l-mou-01",
+      "batimentId": "b-mouettes",
+      "etage": 0,
+      "niveaux": 1,
+      "porte": "01",
+      "pieces": 2,
+      "surface": 48.2,
+      "statut": "travaux",
+      "photos": [],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Travaux",
+          "valeur": "Tranche 1 : salle d'eau, cuisine"
+        },
+        {
+          "label": "Fin prévue",
+          "valeur": "Janvier 2027"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Gestionnaire",
+          "nom": "Agence Littoral Exemple",
+          "tel": "02 61 91 50 30",
+          "email": ""
+        }
+      ],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2026-10-12",
+          "libelle": "Début des travaux (tranche 1)"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-10-28",
+      "acc": {
+        "parking": {
+          "etat": "oui",
+          "sous": {
+            "meme_niveau": "non",
+            "par_ascenseur": "oui"
+          },
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "non"
+          },
+          "infos": {
+            "portes90": [
+              "Élargissement en cours"
+            ]
+          }
+        },
+        "unite_vie": {
+          "etat": "oui",
+          "sous": {
+            "cuisine_passage": "oui",
+            "plan_travail": "non",
+            "cote_lit": "oui",
+            "sdb_manoeuvre": "oui",
+            "sdb_ressaut": "non",
+            "lavabo": "oui",
+            "douche": "non",
+            "wc_usage": "oui",
+            "sejour": "oui"
+          },
+          "infos": {
+            "douche": [
+              "Remplacement de la baignoire en cours"
+            ],
+            "plan_travail": [
+              "À abaisser (0,90 m actuellement)"
+            ]
+          }
+        }
+      },
+      "loyer": 450
+    },
+    {
+      "id": "l-mou-02",
+      "batimentId": "b-mouettes",
+      "etage": 0,
+      "niveaux": 1,
+      "porte": "02",
+      "pieces": 3,
+      "surface": 63.7,
+      "statut": "adapte",
+      "photos": [
+        {
+          "src": "media/photos/sejour.svg",
+          "legende": "Séjour"
+        }
+      ],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Accès",
+          "valeur": "Plain-pied, terrasse accessible"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Gestionnaire",
+          "nom": "Agence Littoral Exemple",
+          "tel": "02 61 91 50 30",
+          "email": ""
+        }
+      ],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2022-05-03",
+          "libelle": "Livraison (logement neuf adapté)"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-01-15",
+      "acc": {
+        "parking": {
+          "etat": "oui",
+          "sous": {
+            "meme_niveau": "oui"
+          },
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "oui"
+          },
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "oui",
+          "sous": {
+            "cuisine_passage": "oui",
+            "plan_travail": "oui",
+            "cote_lit": "oui",
+            "sdb_manoeuvre": "oui",
+            "sdb_ressaut": "oui",
+            "lavabo": "oui",
+            "douche": "oui",
+            "wc_usage": "oui",
+            "sejour": "oui"
+          },
+          "infos": {}
+        },
+        "balcon": {
+          "etat": "oui",
+          "sous": {
+            "balcon_porte80": "oui",
+            "balcon_ressaut": "oui"
+          },
+          "infos": {
+            "balcon_ressaut": [
+              "Seuil plat"
+            ]
+          }
+        }
+      },
+      "loyer": 630
+    },
+    {
+      "id": "l-mou-11",
+      "batimentId": "b-mouettes",
+      "etage": 1,
+      "niveaux": 1,
+      "porte": "11",
+      "pieces": 3,
+      "surface": 64.1,
+      "statut": "travaux",
+      "photos": [],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Travaux",
+          "valeur": "Tranche 1"
+        }
+      ],
+      "contacts": [],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2026-10-12",
+          "libelle": "Début des travaux (tranche 1)"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-10-28",
+      "acc": {
+        "parking": {
+          "etat": "oui",
+          "sous": {
+            "meme_niveau": "non",
+            "par_ascenseur": "oui"
+          },
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "non"
+          },
+          "infos": {
+            "portes90": [
+              "Élargissement en cours"
+            ]
+          }
+        },
+        "unite_vie": {
+          "etat": "oui",
+          "sous": {
+            "cuisine_passage": "oui",
+            "plan_travail": "non",
+            "cote_lit": "oui",
+            "sdb_manoeuvre": "oui",
+            "sdb_ressaut": "non",
+            "lavabo": "oui",
+            "douche": "non",
+            "wc_usage": "oui",
+            "sejour": "oui"
+          },
+          "infos": {
+            "douche": [
+              "Remplacement de la baignoire en cours"
+            ],
+            "plan_travail": [
+              "À abaisser (0,90 m actuellement)"
+            ]
+          }
+        }
+      },
+      "loyer": 600
+    },
+    {
+      "id": "l-mou-21",
+      "batimentId": "b-mouettes",
+      "etage": 2,
+      "niveaux": 2,
+      "porte": "21",
+      "pieces": 4,
+      "surface": 88.5,
+      "statut": "projet",
+      "photos": [],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Typologie",
+          "valeur": "Duplex R+2 / R+3"
+        },
+        {
+          "label": "Projet",
+          "valeur": "Tranche 2 (2027)"
+        }
+      ],
+      "contacts": [],
+      "documents": [],
+      "historique": [],
+      "notes": "",
+      "majLe": "2026-10-28",
+      "acc": {
+        "interieur": {
+          "etat": "oui",
+          "sous": {
+            "couloir90": "oui",
+            "portes90": "non"
+          },
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "escalier_log": {
+          "etat": "non",
+          "sous": {},
+          "infos": {
+            "_": [
+              "Duplex : escalier intérieur"
+            ]
+          }
+        }
+      },
+      "loyer": null
+    },
+    {
+      "id": "l-mou-22",
+      "batimentId": "b-mouettes",
+      "etage": 2,
+      "niveaux": 1,
+      "porte": "22",
+      "pieces": 2,
+      "surface": 47.6,
+      "statut": "non_adapte",
+      "photos": [],
+      "scan": null,
+      "infos": [],
+      "contacts": [],
+      "documents": [],
+      "historique": [],
+      "notes": "",
+      "majLe": "2026-10-28",
+      "acc": {
+        "parking": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        }
+      },
+      "loyer": 450
+    },
+    {
+      "id": "l-portlouis",
+      "batimentId": "b-portlouis",
+      "etage": 0,
+      "niveaux": 2,
+      "porte": "",
+      "pieces": 3,
+      "surface": 74,
+      "statut": "non_adapte",
+      "photos": [
+        {
+          "src": "media/photos/maison-portlouis.svg",
+          "legende": "Façade"
+        }
+      ],
+      "scan": null,
+      "infos": [
+        {
+          "label": "Accès",
+          "valeur": "Deux marches à l'entrée (≈ 30 cm)"
+        },
+        {
+          "label": "Chambres",
+          "valeur": "À l'étage uniquement"
+        }
+      ],
+      "contacts": [
+        {
+          "role": "Propriétaire",
+          "nom": "Propriétaire (fictif)",
+          "tel": "06 39 98 20 77",
+          "email": ""
+        }
+      ],
+      "documents": [],
+      "historique": [
+        {
+          "date": "2026-04-03",
+          "libelle": "Premier contact"
+        }
+      ],
+      "notes": "",
+      "majLe": "2026-04-03",
+      "acc": {
+        "parking": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "interieur": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        },
+        "unite_vie": {
+          "etat": "non",
+          "sous": {},
+          "infos": {}
+        }
+      },
+      "loyer": null
+    }
+  ]
+}

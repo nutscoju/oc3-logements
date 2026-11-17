@@ -1,0 +1,14 @@
+Lis CLAUDE.md (cahier des charges complet) et parcours assemblage_scans.rb pour comprendre le contexte et le style d'interface.
+
+Ensuite, construis en autonomie la maquette du site « Carte PMR » décrite dans CLAUDE.md, phase 1 :
+- carte MapLibre avec bâtiments en 3D, marqueurs colorés par statut ;
+- ajout par adresse avec autocomplétion et placement automatique du point ;
+- filtres simples (mets des filtres basiques, on les détaillera plus tard) qui mettent à jour la carte et la liste ;
+- vue carte / vue liste ;
+- fiche bâtiment avec logements regroupés par étage, fiche logement avec photos, scan 3D visible dans le navigateur, infos et contacts (champs génériques pour l'instant) ;
+- formulaire d'ajout / modification ;
+- 4 à 6 bâtiments d'exemple fictifs, dont un immeuble à plusieurs étages et plusieurs logements.
+
+Contraintes : tout en français, données fictives uniquement, design sobre et propre, utilisable sur téléphone, déployable sur Cloudflare Pages. Prévois l'architecture pour la phase 2 (D1 + R2 + envoi depuis SketchUp) sans la coder maintenant. Ne modifie pas assemblage_scans.rb.
+
+Fais tes choix toi-même, note-les dans NOTES.md, teste le site en local, puis explique-moi en quelques lignes comment le lancer et le déployer sur Cloudflare Pages. Ne me pose des questions que si c'est vraiment bloquant.

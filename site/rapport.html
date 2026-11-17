@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rapport · OC³ Logements</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="css/rapport.css">
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.js" defer></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+        "uqr": "https://cdn.jsdelivr.net/npm/uqr@0.1.2/dist/index.mjs"
+      }
+    }
+  </script>
+  <script type="module" src="js/rapport.js"></script>
+</head>
+<body>
+  <div class="barre" id="barre">
+    <span class="etat" id="etat"><span class="spin"></span>Préparation du rapport : carte, vues 3D, photos…</span>
+    <span class="grow"></span>
+    <button type="button" id="btnImprimer" disabled>Imprimer / Enregistrer en PDF</button>
+    <button type="button" id="btnFermer" class="sec">Fermer</button>
+  </div>
+  <main id="doc" class="doc"></main>
+  <div id="carteTmp" class="carte-tmp" aria-hidden="true"></div>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Cloudflare Pages — maquette OC³ Logements
+# Déploiement : npx wrangler pages deploy   (voir NOTES.md)
+name = "oc3-logements"
+pages_build_output_dir = "site"
+compatibility_date = "2026-11-01"
+
+# ---------------------------------------------------------------------------
+# Phase 2 (à activer plus tard, rien n'est codé pour l'instant) :
+# décommenter après « npx wrangler d1 create oc3-logements » et « npx wrangler r2 bucket create oc3-logements-fichiers »,
+# puis ajouter le dossier functions/ (API /api/...) à la racine du projet.
+# ---------------------------------------------------------------------------
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "oc3-logements"
+# database_id = "<id donné par wrangler d1 create>"
+#
+# [[r2_buckets]]
+# binding = "FICHIERS"
+# bucket_name = "oc3-logements-fichiers"

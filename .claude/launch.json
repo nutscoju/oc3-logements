@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "carte-pmr",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["tools/serve.py", "8788"],
+      "port": 8788
+    },
+    {
+      "name": "maquettes",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8790", "--bind", "127.0.0.1", "-d", "maquettes"],
+      "port": 8790
+    }
+  ]
+}

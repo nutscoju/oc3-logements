@@ -1,0 +1,155 @@
+/* =============================================================================
+   OC³ Logements — rapport A4 (impression / PDF). Trois mises en page :
+   .m-fiche (fiche technique), .m-dossier (page de garde + rubriques en marge), .m-synthese (deux colonnes).
+   Pied de page (organisme, titre, pagination) : règles @page injectées par rapport.js.
+   ============================================================================= */
+@page { size: A4; margin: 15mm 14mm 17mm 14mm; }
+:root {
+  --ink: #0f172a; --ink2: #334155; --mut: #64748b; --rule: #cfd6de; --rule2: #e6eaee; --soft: #f3f5f7;
+  --acc: #1f6feb; --ok: #15803d; --oks: #e7f4ec; --bad: #b91c1c; --bads: #fbeaea; --warn: #92400e; --warns: #fdf1df;
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font: 9.4pt/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; color: var(--ink); background: #e5e8ec; }
+h1, h2, h3, .marque b, .cv-titre { font-family: "Manrope", "Segoe UI", sans-serif; }
+img { max-width: 100%; }
+
+/* ---------------------------------------------------------------- écran : barre d'outils et feuille */
+.barre { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: #fff; border-bottom: 1px solid #d6dae1; font-size: 13px; }
+.barre .grow { flex: 1; }
+.barre button { height: 34px; padding: 0 14px; border: 1px solid #1f6feb; border-radius: 6px; background: #1f6feb; color: #fff; font: 600 13px "Segoe UI", sans-serif; cursor: pointer; }
+.barre button.sec { background: #fff; color: #111827; border-color: #d6dae1; font-weight: 500; }
+.barre button:disabled { opacity: .5; cursor: default; }
+.etat { display: inline-flex; align-items: center; gap: 8px; color: #4b5563; }
+.spin { width: 14px; height: 14px; border: 2px solid #1f6feb; border-right-color: transparent; border-radius: 50%; animation: sp .8s linear infinite; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.doc { width: 210mm; min-height: 297mm; margin: 70px auto 40px; padding: 15mm 14mm 17mm; background: #fff; box-shadow: 0 6px 24px rgba(15, 23, 42, .12); }
+.carte-tmp { position: fixed; left: -12000px; top: 0; width: 1200px; height: 720px; }
+.erreur { padding: 20px; color: var(--bad); }
+@media print {
+  body { background: #fff; }
+  .barre, .carte-tmp { display: none !important; }
+  .doc { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+}
+
+/* ---------------------------------------------------------------- éléments communs */
+.entete { display: flex; justify-content: space-between; align-items: flex-end; gap: 10mm; padding-bottom: 3mm; border-bottom: 1.2pt solid var(--ink); }
+.marque { display: flex; align-items: center; gap: 2.6mm; }
+.marque svg { width: 9mm; height: 9mm; }
+.marque b { font-size: 13pt; font-weight: 800; letter-spacing: -.01em; }
+.marque b sup, h1 sup { font-size: .58em; vertical-align: .7em; line-height: 0; }
+.marque .org { display: block; font: 600 7.5pt "Segoe UI", sans-serif; color: var(--mut); letter-spacing: .02em; }
+.meta-doc { text-align: right; font-size: 7.8pt; color: var(--mut); line-height: 1.5; }
+.meta-doc b { color: var(--ink); font-size: 8.6pt; }
+.titre { margin-top: 6mm; display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm; }
+.titre .sur { font-size: 8pt; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); }
+h1 { margin: 1mm 0 1mm; font-size: 19pt; font-weight: 800; line-height: 1.15; letter-spacing: -.015em; }
+.adresse { color: var(--ink2); font-size: 10pt; }
+.statut { display: inline-flex; align-items: center; gap: 1.6mm; padding: 1mm 2.4mm; border: .7pt solid currentColor; border-radius: .8mm; font-weight: 700; font-size: 8.6pt; white-space: nowrap; }
+.statut i { width: 2.2mm; height: 2.2mm; border-radius: .4mm; background: currentColor; }
+
+.faits { display: grid; grid-template-columns: repeat(4, 1fr); margin: 5mm 0 0; border-top: .7pt solid var(--rule); border-left: .7pt solid var(--rule); }
+.faits div { padding: 2mm 3mm 2.2mm; border-right: .7pt solid var(--rule); border-bottom: .7pt solid var(--rule); }
+.faits dt { font-size: 7.2pt; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--mut); }
+.faits dd { margin: .4mm 0 0; font-size: 10.5pt; font-weight: 600; }
+
+.r-sec { margin-top: 7mm; }
+.r-sec h2 { display: flex; align-items: baseline; gap: 3mm; margin: 0 0 3mm; padding-bottom: 1.6mm; border-bottom: .8pt solid var(--ink); font-size: 11.5pt; font-weight: 800; letter-spacing: -.01em; break-after: avoid; }
+.r-sec h2 .num { color: var(--acc); font-variant-numeric: tabular-nums; }
+.r-sec h2 .compl { margin-left: auto; font: 400 8pt "Segoe UI", sans-serif; color: var(--mut); }
+h3 { margin: 3mm 0 1.6mm; font-size: 9.4pt; font-weight: 700; color: var(--ink2); break-after: avoid; }
+.note { font-size: 7.8pt; color: var(--mut); margin-top: 1.6mm; }
+
+table.t { width: 100%; border-collapse: collapse; font-size: 9pt; }
+table.t th { text-align: left; font-size: 7.2pt; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--mut); padding: 1.4mm 2mm; border-bottom: .8pt solid var(--ink2); }
+table.t td { padding: 1.5mm 2mm; border-bottom: .5pt solid var(--rule2); vertical-align: top; }
+table.t tr { break-inside: avoid; }
+table.t td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.t tr.grp td { padding-top: 2.4mm; font-weight: 700; color: var(--ink2); border-bottom: .5pt solid var(--rule); }
+table.kv td:first-child { width: 42%; color: var(--mut); }
+table.kv td:last-child { font-weight: 500; }
+.lien { color: var(--ink); text-decoration: none; }
+
+.photos { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+figure { margin: 0; break-inside: avoid; }
+figure img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border: .5pt solid var(--rule); }
+figure.libre img { aspect-ratio: auto; object-fit: contain; background: #fff; }
+figcaption { margin-top: 1.2mm; font-size: 7.8pt; color: var(--mut); }
+figcaption b { color: var(--ink2); font-weight: 600; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+/* QR code vers la visionneuse 3D en ligne */
+.qr { display: flex; align-items: center; gap: 4mm; margin-top: 4mm; padding: 3mm 3.5mm; border: .5pt solid var(--rule); break-inside: avoid; }
+.qr-code { flex: none; width: 24mm; height: 24mm; }
+.qr-code svg { display: block; width: 100%; height: 100%; }
+.qr-t { display: flex; flex-direction: column; gap: .8mm; min-width: 0; font-size: 8.4pt; }
+.qr-t b { font-weight: 600; color: var(--ink); }
+.qr-t span { color: var(--ink2); }
+.qr-t a { color: var(--acc); text-decoration: none; font-size: 7.8pt; overflow-wrap: anywhere; }
+.qr.compact { gap: 3mm; padding: 2.4mm; margin-top: 3mm; }
+.qr.compact .qr-code { width: 18mm; height: 18mm; }
+.qr.compact .qr-t { font-size: 7.8pt; }
+.situation { position: relative; }
+.situation img { aspect-ratio: 1200 / 720; }
+.situation .pin { position: absolute; left: 50%; top: calc(50% - 0mm); width: 6mm; height: 8mm; transform: translate(-50%, -100%); }
+.situation .pin svg { width: 100%; height: 100%; display: block; }
+.situation .cadre { position: relative; }
+
+/* accessibilité */
+.acc-bloc { border: .7pt solid var(--rule); margin-bottom: 2.6mm; break-inside: avoid; }
+.acc-h { display: flex; align-items: center; justify-content: space-between; gap: 4mm; padding: 1.7mm 3mm; background: var(--soft); font-weight: 600; }
+.acc-items { display: grid; grid-template-columns: 1fr 1fr; gap: .8mm 6mm; padding: 2mm 3mm 2.2mm; }
+.acc-items .g { grid-column: 1 / -1; font-size: 7.6pt; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); margin-top: 1mm; }
+.acc-items .it { display: grid; grid-template-columns: 4mm 1fr; align-items: start; }
+.acc-items .it small { display: block; color: var(--mut); font-size: 7.8pt; }
+.acc-rq { padding: 0 3mm 2mm; font-size: 8pt; color: var(--mut); }
+.mk { font-weight: 800; }
+.mk.oui { color: var(--ok); } .mk.non { color: var(--bad); } .mk.nr { color: var(--mut); font-weight: 400; }
+.et { font-size: 7.8pt; font-weight: 700; padding: .5mm 2mm; border-radius: .6mm; white-space: nowrap; }
+.et.oui { background: var(--oks); color: var(--ok); } .et.non { background: var(--bads); color: var(--bad); } .et.nr { background: #fff; color: var(--mut); border: .5pt solid var(--rule); font-weight: 500; }
+.acc-compact td.c { white-space: nowrap; }
+.acc-compact .bilan { color: var(--mut); font-size: 8pt; white-space: nowrap; }
+
+/* pastilles de catégorie de commerce */
+.poi { display: inline-flex; align-items: center; gap: 1.6mm; font-weight: 600; }
+.poi i { width: 2.6mm; height: 2.6mm; border-radius: 50%; flex: none; }
+
+/* ---------------------------------------------------------------- 1 · fiche technique */
+.m-fiche .vis { display: grid; grid-template-columns: 1.15fr 1fr; gap: 4mm; margin-top: 5mm; }
+
+/* ---------------------------------------------------------------- 2 · dossier */
+.m-dossier .couverture { min-height: 262mm; display: flex; flex-direction: column; break-after: page; }
+.m-dossier .cv-haut { display: flex; justify-content: space-between; align-items: center; padding-bottom: 4mm; border-bottom: .8pt solid var(--rule); }
+.m-dossier .cv-type { margin-top: 22mm; font-size: 9pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
+.m-dossier .cv-titre { margin: 3mm 0 2mm; font-size: 30pt; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+.m-dossier .cv-adr { font-size: 12pt; color: var(--ink2); }
+.m-dossier .cv-img { margin-top: 12mm; }
+.m-dossier .cv-img img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: .5pt solid var(--rule); display: block; }
+.m-dossier .cv-bas { margin-top: auto; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1.2pt solid var(--ink); padding-top: 3mm; gap: 4mm; }
+.m-dossier .cv-bas dt { font-size: 7.2pt; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--mut); }
+.m-dossier .cv-bas dd { margin: .6mm 0 0; font-weight: 600; }
+.m-dossier .r-sec { display: grid; grid-template-columns: 40mm 1fr; gap: 6mm; margin-top: 0; padding: 5mm 0; border-top: .8pt solid var(--ink); }
+.m-dossier .r-sec + .r-sec { border-top-width: .5pt; border-top-color: var(--rule); }
+.m-dossier .r-sec h2 { display: block; border: 0; padding: 0; margin: 0; font-size: 10.5pt; }
+.m-dossier .r-sec h2 .num { display: block; font-size: 18pt; line-height: 1; margin-bottom: 1.6mm; color: var(--rule); }
+.m-dossier .r-sec h2 .compl { display: block; margin: 1.6mm 0 0; }
+.m-dossier .r-sec > div { min-width: 0; }
+.m-dossier .acc-items { grid-template-columns: 1fr; }
+
+/* ---------------------------------------------------------------- 3 · synthèse */
+.m-synthese { font-size: 8.8pt; }
+.m-synthese h1 { font-size: 16pt; }
+.m-synthese .cols { display: grid; grid-template-columns: 66mm 1fr; gap: 7mm; margin-top: 5mm; }
+.m-synthese .r-sec { margin-top: 5mm; }
+.m-synthese .cols > div > .r-sec:first-child { margin-top: 0; }
+.m-synthese .r-sec h2 { font-size: 10pt; margin-bottom: 2mm; }
+.m-synthese .photos { grid-template-columns: repeat(3, 1fr); gap: 2.4mm; }
+.m-synthese table.t { font-size: 8.4pt; }
+.m-synthese table.t td { padding: 1.1mm 1.6mm; }
+.m-synthese .visuel img { aspect-ratio: 16 / 10; }
+
+/* listes compactes (synthèse) */
+.liste-c { list-style: none; margin: 0; padding: 0; }
+.liste-c li { display: grid; grid-template-columns: 27mm 1fr; gap: 3mm; padding: 1.4mm 0; border-bottom: .5pt solid var(--rule2); break-inside: avoid; }
+.liste-c .meta-c { color: var(--mut); }
+.liste-c b { font-weight: 600; white-space: nowrap; }
+.m-synthese .cols { grid-template-columns: 1fr 1fr; }

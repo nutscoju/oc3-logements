@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>OC³ Logements</title>
+  <meta name="description" content="OC³ Logements : carte des logements PMR (adaptés, en travaux, en projet), fiches et scans 3D. Version de démonstration.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1f1f22" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@700;800&display=swap">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.6.2/dist/maplibre-gl.js" defer></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module" src="js/main.js"></script>
+</head>
+<body data-vue="carte">
+  <div id="map" aria-label="Carte des bâtiments"></div>
+
+  <header class="top">
+    <a class="float brand" href="#" aria-label="OC³ Logements, accueil">
+      <span class="logo"><svg width="32" height="32" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 30 52 40 32 50 12 40Z" fill="#86efac"/><path d="M12 40 32 50v7L12 47Z" fill="#16a34a"/><path d="M32 50 52 40v7L32 57Z" fill="#118a3c"/><path d="M21 45.2 26 47.7V54l-5-2.5Z" fill="#fff"/><path d="M32 21 52 31 32 41 12 31Z" fill="#fde68a"/><path d="M12 31 32 41v7L12 38Z" fill="#f59e0b"/><path d="M32 41 52 31v7L32 48Z" fill="#d48806"/><path d="M32 12 52 22 32 32 12 22Z" fill="#ddd6fe"/><path d="M12 22 32 32v7L12 29Z" fill="#7c3aed"/><path d="M32 32 52 22v7L32 39Z" fill="#6527c9"/><path d="M32 3 52 13 32 23 12 13Z" fill="#bcd5ff"/><path d="M12 13 32 23v7L12 20Z" fill="#1f6feb"/><path d="M32 23 52 13v7L32 30Z" fill="#174ea6"/></svg></span>
+      <b class="nom">OC<sup>3</sup> Logements</b>
+      <span class="env" title="Version de démonstration : données fictives">Démo</span>
+    </a>
+    <div class="float search ac" id="searchBox" role="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm9 16-4.3-4.3"/></svg>
+      <input id="recherche" type="search" placeholder="Adresse, bâtiment, logement…" aria-label="Rechercher" autocomplete="off">
+      <kbd>Ctrl K</kbd>
+    </div>
+    <div class="float tabs" id="vueSeg" role="tablist" aria-label="Vue">
+      <button type="button" role="tab" data-vue="carte">Carte</button>
+      <button type="button" role="tab" data-vue="liste">Liste</button>
+    </div>
+    <div class="float actions">
+      <button type="button" class="btn primary" id="btnAjout" aria-haspopup="menu"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="lbl-txt">Nouveau</span><span class="caret"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span></button>
+      <button type="button" class="iconbtn ghost" id="btnAide" aria-label="À propos" title="À propos"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4M12 17h.01"/></svg></button>
+      <button type="button" class="iconbtn ghost" id="btnPlus" aria-label="Plus d’options" title="Plus d’options" aria-haspopup="menu"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
+    </div>
+  </header>
+
+  <aside id="sidebar" class="float sidebar" aria-label="Filtres et résultats">
+    <div class="sb-head">
+      <div class="title">Filtres</div>
+      <button type="button" class="link" id="resetFiltres" hidden>Réinitialiser</button>
+      <button type="button" class="iconbtn ghost sm" id="btnFiltresFermer" aria-label="Masquer les filtres" title="Masquer les filtres"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    </div>
+    <div class="sb-scroll">
+      <div id="filtres" class="filtres"></div>
+      <div id="couches"></div>
+      <div class="sec res-sec">
+        <div class="sec-h"><span>Bâtiments</span><span class="n" id="resTitre"></span></div>
+        <div id="resultats" class="resultats"></div>
+      </div>
+    </div>
+  </aside>
+
+  <button type="button" class="float fab" id="btnFiltres" aria-label="Afficher les filtres"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8L4 5Z"/></svg><span>Filtres</span><span class="fab-n" id="btnFiltresN" hidden></span></button>
+
+  <div id="legende" class="float legende" aria-label="Légende des statuts (cliquer pour filtrer)"></div>
+  <section id="liste" class="float liste" aria-label="Liste des logements"></section>
+
+  <aside id="panel" class="float panel" aria-label="Fiche">
+    <div class="panel-resize" id="panelResize" role="separator" aria-orientation="vertical" aria-label="Redimensionner le panneau" tabindex="0" title="Glisser pour élargir · double-clic : agrandir / réduire"></div>
+    <div id="panel-content" class="panel-content"></div>
+  </aside>
+
+  <dialog id="dlgFiltres" class="dlg-filtres" aria-label="Tous les filtres"></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p style="padding:20px">Cette maquette nécessite JavaScript.</p></noscript>
+</body>
+</html>
