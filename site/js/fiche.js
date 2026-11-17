@@ -217,7 +217,7 @@ export function ficheLogement(el, l, b, ctx, { scan: scanDirect = false } = {}) 
     // petits fichiers : ouverture directe ; gros fichiers : sur demande (données mobiles),
     // sauf arrivée par le lien du rapport (#/l/<id>/scan) : le scan est demandé explicitement
     if (scanDirect || (l.scan.taille || 0) < 1.5 * 1024 * 1024) ouvrir();
-    if (scanDirect) setTimeout(() => el.querySelector('#v3d')?.scrollIntoView({ block: 'start' }), 60);
+    if (scanDirect) setTimeout(() => el.querySelector('#v3d')?.scrollIntoView({ block: 'center' }), 60);
   }
   return () => { ferme = true; viewer?.detruire(); };
 }

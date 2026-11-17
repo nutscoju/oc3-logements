@@ -23,6 +23,11 @@ npx wrangler pages deploy
 seule. L'URL est du type `https://oc3-logements.pages.dev`. Si Cloudflare attribue une autre adresse (nom déjà pris),
 la reporter dans `URL_SITE` (`site/js/rapport-def.js`) : c'est l'adresse des QR codes des rapports édités en local.
 
+**En place depuis le 17/11/2026** : dépôt GitHub privé `oc3-logements` relié au projet Pages `oc3-logements`
+(compte Cloudflare Gmail de Corentin). Adresse : **https://oc3-logements.pages.dev**. Chaque push sur `main` redéploie
+le site (≈ 30 s). Pages retire l'extension `.html` : `rapport.html?…` est redirigé vers `/rapport?…` (paramètres
+conservés, rien à changer).
+
 ### Variante : dépôt Git privé relié à Cloudflare (déploiement à chaque push)
 1. Pousser le dossier sur un dépôt **privé** (GitHub ou GitLab). Le `.gitignore` exclut déjà le scan brut
    (214 Mo, au-delà de la limite de 100 Mo de GitHub), `tools/node_modules/` et `exports/`.
