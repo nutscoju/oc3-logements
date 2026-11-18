@@ -22,7 +22,7 @@ require 'uri'
 module CN
   module AssemblageScans
 
-    VERSION = '2.1.0'.freeze
+    VERSION = '2.1.1'.freeze
     SITE_OC3 = 'https://oc3-logements.pages.dev'.freeze # site OC³ Logements (modifiable dans l'onglet Envoyer)
     LIMITE_SCAN = 24 * 1024 * 1024                         # taille maximale d'un scan envoyé (stockage du site)
     PREFS   = 'CN_AssemblageScans'.freeze
@@ -1283,6 +1283,7 @@ module CN
           when 'env_export' then env_exporter
           when 'env_choose' then env_choisir
           when 'env_send' then env_envoyer
+          when 'env_alleger' then env_optimiser if env_trop_lourd?
           when 'env_open' then UI.openURL(@env[:lien]) if @env[:lien]
           end
           push_state
@@ -2210,7 +2211,8 @@ module CN
           f = e[:fichier] && File.exist?(e[:fichier]) ? e[:fichier] : nil
           {
             url: e[:url], cle_ok: !e[:cle].empty?, cle_apercu: e[:cle].empty? ? '' : "#{e[:cle][0, 12]}…",
-            outil: e[:outil], moi: e[:moi], bats: e[:bats], bat: e[:bat],
+            outil: e[:outil], outil_ok: !e[:outil].empty? && File.exist?(File.join(e[:outil], 'optimiser_scan.mjs')),
+            moi: e[:moi], bats: e[:bats], bat: e[:bat],
             fichier: f ? { nom: File.basename(f), taille: File.size(f) } : nil,
             limite: LIMITE_SCAN, phase: e[:phase], lien: e[:lien], niveaux: niveaux_modele
           }
@@ -2264,8 +2266,9 @@ module CN
             @env[:bats] = nil
             env_test unless @env[:cle].empty?
           when 'outil'
-            @env[:outil] = v.strip.tr('\\', '/')
+            @env[:outil] = v.strip.tr('\\', '/').sub(%r{/+\z}, '')
             Sketchup.write_default(PREFS, 'oc3_outil', @env[:outil])
+            env_optimiser if env_trop_lourd?
           when 'bat'
             @env[:bat] = v
           end
@@ -2337,6 +2340,11 @@ module CN
           end
         end
 
+        def env_trop_lourd?
+          f = @env[:fichier]
+          @env[:phase] == 'idle' && f && File.exist?(f) && File.size(f) > LIMITE_SCAN
+        end
+
         def env_choisir
           dir = @env[:fichier] ? File.dirname(@env[:fichier]) : ''
           path = UI.openpanel('Choisir le scan à envoyer (GLB)', dir, 'Modèle 3D GLB|*.glb||')
@@ -2360,7 +2368,7 @@ module CN
           @env[:phase] = 'optimisation'
           @status = "Allègement du scan (#{mo(File.size(src))})… environ 30 secondes"
           pid = begin
-            Process.spawn('node', script, src, dst, chdir: outil, out: log, err: log)
+            Process.spawn('node', '--max-old-space-size=8192', script, src, dst, chdir: outil, out: log, err: log) # gros scans : mémoire élargie
           rescue StandardError => e
             @env[:phase] = 'idle'
             return @status = "Node.js introuvable (#{e.message}) : l'installer ou alléger le scan à la main."
@@ -2748,9 +2756,10 @@ module CN
             <div class="lbl">Scan à envoyer (GLB)</div>
             <div id="envFichier"></div>
             <div class="grid2"><button type="button" class="btn" data-cmd="env_export">Exporter le modèle</button><button type="button" class="btn" data-cmd="env_choose">Choisir un fichier…</button></div>
-            <details class="envdet"><summary>Allègement automatique des gros fichiers</summary>
-              <label class="col">Dossier « tools » du projet OC³<input class="txt" id="envOutil" data-change="env_set" data-a='{"k":"outil"}' placeholder="…\PRD site\tools" spellcheck="false"></label>
-              <div class="meta">Au-delà de 24 Mo, le scan est allégé avec optimiser_scan.mjs (Node.js requis sur ce PC).</div>
+            <details class="envdet" id="envDet"><summary>Allègement automatique des gros fichiers</summary>
+              <label class="col">Dossier « tools » du projet OC³<input class="txt" id="envOutil" data-change="env_set" data-a='{"k":"outil"}' placeholder="C:\…\PRD site\tools" spellcheck="false"></label>
+              <div class="row between"><span class="meta">Coller le chemin puis Entrée. Node.js requis sur ce PC.</span><span id="envOutilEtat"></span></div>
+              <div class="meta">Au-delà de 24 Mo, le scan est allégé avec optimiser_scan.mjs (fichier « _web.glb » créé à côté).</div>
             </details>
           </section>
         </div>
@@ -3053,10 +3062,17 @@ module CN
         var f = e.fichier, h;
         if (e.phase === 'export') h = '<div class="live"><span class="spin"></span>Export GLB en cours…</div>';
         else if (e.phase === 'optimisation') h = '<div class="live"><span class="spin"></span>Allègement du scan…</div>';
-        else if (f) h = '<div class="item col"><div class="row"><span class="grow"><b>' + esc(f.nom) + '</b></span><span class="numv">' + mo(f.taille) + '</span></div><div class="meta">' + (f.taille > e.limite ? 'Trop lourd : 24 Mo au plus' : 'Prêt à envoyer') + '</div></div>';
+        else if (f) {
+          var lourd = f.taille > e.limite;
+          h = '<div class="item col' + (lourd ? ' warnbg' : '') + '"><div class="row"><span class="grow"><b>' + esc(f.nom) + '</b></span><span class="numv">' + mo(f.taille) + '</span></div><div class="meta">' +
+            (!lourd ? 'Prêt à envoyer' : e.outil_ok ? 'Trop lourd (24 Mo au plus) : à alléger avant l’envoi' : 'Trop lourd (24 Mo au plus) : indiquer ci-dessous le dossier « tools » du projet, l’allègement démarre tout seul') + '</div>' +
+            (lourd && e.outil_ok ? '<button type="button" class="btn wide" data-cmd="env_alleger">Alléger maintenant</button>' : '') + '</div>';
+        }
         else h = '<div class="empty">Aucun fichier : exporter le modèle ou choisir un GLB.</div>';
         if (e.lien) h += '<button type="button" class="link" data-cmd="env_open">Rouvrir le formulaire du logement</button>';
         $('envFichier').innerHTML = h;
+        if (f && f.taille > e.limite && !e.outil_ok) $('envDet').open = true;
+        $('envOutilEtat').innerHTML = e.outil ? (e.outil_ok ? '<span class="st ok">' + svg(P.check, 11, 3) + ' Outil trouvé</span>' : '<span class="st warn">optimiser_scan.mjs introuvable dans ce dossier</span>') : '';
       }
 
       function B(cmd, label, cls, dis){ return '<button type="button" class="btn big ' + (cls || '') + '" data-cmd="' + cmd + '"' + (dis ? ' disabled' : '') + '>' + esc(label) + '</button>'; }
