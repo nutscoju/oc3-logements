@@ -9,17 +9,22 @@
 #      %AppData%\SketchUp\SketchUp 20XX\SketchUp\Plugins
 #   3. Redémarrer SketchUp, puis Extensions > Assemblage scans.
 #
-# Onglets : Importer · Relier · Ajuster · Contrôler.
+# Onglets : Importer · Relier · Ajuster · Contrôler · Envoyer (au site OC³ Logements).
 # Tout déplacement passe par un aperçu : rien n'est appliqué avant « Valider ».
 # =============================================================================
 
 require 'sketchup.rb'
 require 'json'
+require 'fileutils'
+require 'tmpdir'
+require 'uri'
 
 module CN
   module AssemblageScans
 
-    VERSION = '2.0.0'.freeze
+    VERSION = '2.1.0'.freeze
+    SITE_OC3 = 'https://oc3-logements.pages.dev'.freeze # site OC³ Logements (modifiable dans l'onglet Envoyer)
+    LIMITE_SCAN = 24 * 1024 * 1024                         # taille maximale d'un scan envoyé (stockage du site)
     PREFS   = 'CN_AssemblageScans'.freeze
     DICT    = 'CN_AssemblageScans'.freeze
     CM      = 1.0 / 2.54           # 1 cm en pouces (unité interne de SketchUp)
@@ -1123,6 +1128,10 @@ module CN
         4. CONTRÔLER : liaisons, épaisseurs de dalle, hauteurs sous plafond, rapport,
            et regroupement final en un seul modèle.
 
+        5. ENVOYER : colle une fois ta clé d'accès du site OC³ Logements (Mon compte → Clés d'accès),
+           choisis le bâtiment, exporte le modèle en GLB (ou choisis un GLB), puis Envoyer au site :
+           le formulaire du nouveau logement s'ouvre dans le navigateur, avec le scan et les niveaux.
+
         Astuce : si deux blocs se superposent, masque-en un avec l'œil (onglet Importer) pour cliquer l'autre.
       TXT
 
@@ -1174,6 +1183,7 @@ module CN
           @tool = nil
           @checks = nil
           @status = ''
+          env_init
           scan
         end
 
@@ -1267,6 +1277,13 @@ module CN
             compute_checks
           when 'report' then report
           when 'merge' then merge
+          # Envoyer
+          when 'env_set' then env_set(d['k'].to_s, d['v'].to_s)
+          when 'env_test' then env_test
+          when 'env_export' then env_exporter
+          when 'env_choose' then env_choisir
+          when 'env_send' then env_envoyer
+          when 'env_open' then UI.openURL(@env[:lien]) if @env[:lien]
           end
           push_state
         end
@@ -1276,7 +1293,7 @@ module CN
         end
 
         def switch_tab(t)
-          return unless %w[import relier ajuster controle].include?(t)
+          return unless %w[import relier ajuster controle envoyer].include?(t)
           return if t == @tab
           stop_tool if @rel[:phase] == 'picking' || @adj[:picking]
           if @session
@@ -1295,6 +1312,7 @@ module CN
           end
           @tab = t
           compute_checks if t == 'controle' && @checks.nil?
+          env_test if t == 'envoyer' && @env[:moi].nil? && !@env[:cle].empty?
         end
 
         def stop_tool
@@ -1337,7 +1355,7 @@ module CN
             tab: @tab,
             levels: LEVELS,
             status: @status.to_s,
-            done: { import: !blocks.empty?, relier: !lks.empty?, ajuster: false, controle: false },
+            done: { import: !blocks.empty?, relier: !lks.empty?, ajuster: false, controle: false, envoyer: !@env[:lien].nil? },
             blocks: blocks.map { |b| Blocks.info(b).merge(linked: linked.include?(Blocks.id(b))) },
             imp: {
               dir: @dir, recent: recent, recursive: @recursive,
@@ -1361,7 +1379,8 @@ module CN
             xray: model.rendering_options['ModelTransparency'] ? true : false,
             cut: Sections.kind(model),
             links: lks.map { |l| link_view(l, model) },
-            checks: @checks
+            checks: @checks,
+            env: env_state
           }
         end
 
@@ -2168,6 +2187,269 @@ module CN
           @checks = nil
           @status = 'Modèle regroupé dans le groupe « Assemblage scans ».'
         end
+
+        # ---------------------------------------------------------------- envoyer au site OC³ Logements
+        # Clé d'accès personnelle (site : Mon compte → Clés d'accès), envoi du GLB par l'API, puis ouverture
+        # du formulaire du nouveau logement dans le navigateur, prérempli avec le scan et les niveaux des blocs.
+        def env_init
+          @env = {
+            url: Sketchup.read_default(PREFS, 'oc3_url', SITE_OC3).to_s,
+            cle: Sketchup.read_default(PREFS, 'oc3_cle', '').to_s,
+            outil: Sketchup.read_default(PREFS, 'oc3_outil', '').to_s,
+            moi: nil, bats: nil, bat: '', fichier: nil, phase: 'idle', lien: nil
+          }
+          @requetes = []
+        end
+
+        def mo(o)
+          "#{(o / 1_048_576.0).round(1).to_s.tr('.', ',')} Mo"
+        end
+
+        def env_state
+          e = @env
+          f = e[:fichier] && File.exist?(e[:fichier]) ? e[:fichier] : nil
+          {
+            url: e[:url], cle_ok: !e[:cle].empty?, cle_apercu: e[:cle].empty? ? '' : "#{e[:cle][0, 12]}…",
+            outil: e[:outil], moi: e[:moi], bats: e[:bats], bat: e[:bat],
+            fichier: f ? { nom: File.basename(f), taille: File.size(f) } : nil,
+            limite: LIMITE_SCAN, phase: e[:phase], lien: e[:lien], niveaux: niveaux_modele
+          }
+        end
+
+        # niveaux couverts par les blocs (RDC, R+1…) : étage le plus bas et nombre de niveaux
+        def niveaux_modele
+          ids = Blocks.all.map { |b| AssemblageScans.level_index(b.get_attribute(DICT, 'level')) }.compact.uniq.sort
+          return { etage: 0, niveaux: 1, texte: 'non renseignés (onglet Importer)' } if ids.empty?
+          n = ids.last - ids.first + 1
+          bas = AssemblageScans.level_name(ids.first)
+          { etage: ids.first, niveaux: n, texte: n > 1 ? "#{bas} → #{AssemblageScans.level_name(ids.last)} (#{n} niveaux)" : bas }
+        end
+
+        # requête vers l'API du site (pile réseau de SketchUp : certificats du système)
+        def env_http(methode, chemin, corps = nil, type = nil, &fin)
+          url = "#{@env[:url]}/api#{chemin}"
+          req = Sketchup::Http::Request.new(url, methode == 'POST' ? Sketchup::Http::POST : Sketchup::Http::GET)
+          h = { 'Authorization' => "Bearer #{@env[:cle]}", 'Accept' => 'application/json' }
+          h['Content-Type'] = type if type
+          req.headers = h
+          req.body = corps if corps
+          @requetes << req # garder une référence tant que la requête court
+          req.start do |rq, rep|
+            @requetes.delete(rq)
+            d = begin
+              JSON.parse(rep.body.to_s)
+            rescue StandardError
+              {}
+            end
+            safe do
+              fin.call(rep.status_code.to_i, d)
+              push_state
+            end
+          end
+        end
+
+        def env_set(k, v)
+          case k
+          when 'url'
+            v = v.strip.sub(%r{/+\z}, '')
+            v = SITE_OC3 if v.empty?
+            @env[:url] = v
+            Sketchup.write_default(PREFS, 'oc3_url', v)
+            @env[:moi] = nil
+            @env[:bats] = nil
+          when 'cle'
+            @env[:cle] = v.strip
+            Sketchup.write_default(PREFS, 'oc3_cle', @env[:cle])
+            @env[:moi] = nil
+            @env[:bats] = nil
+            env_test unless @env[:cle].empty?
+          when 'outil'
+            @env[:outil] = v.strip.tr('\\', '/')
+            Sketchup.write_default(PREFS, 'oc3_outil', @env[:outil])
+          when 'bat'
+            @env[:bat] = v
+          end
+        end
+
+        def env_test
+          return @status = "Coller d'abord la clé d'accès (site : Mon compte → Clés d'accès)." if @env[:cle].empty?
+          @status = 'Connexion au site…'
+          env_http('GET', '/auth/moi') do |code, d|
+            m = d['moi']
+            if code == 200 && m
+              @env[:moi] = { email: m['email'], role: m['role'] }
+              if %w[pro admin].include?(m['role'])
+                @status = "Connecté : #{m['email']}"
+                env_batiments
+              else
+                @status = "Ce compte ne peut pas ajouter de logement : rôle entreprise, propriétaire ou admin requis."
+              end
+            else
+              @env[:moi] = nil
+              @status = code == 401 ? "Clé refusée : la vérifier ou en créer une nouvelle dans « Mon compte »." : "Site injoignable (#{code})."
+            end
+          end
+        end
+
+        def env_batiments
+          env_http('GET', '/donnees') do |code, d|
+            if code == 200
+              @env[:bats] = Array(d['batiments']).select { |b| (b['_droits'] || {})['ajouterLogement'] }.map do |b|
+                adr = (b['adresse'] || {})
+                nom = b['nom'].to_s.empty? ? adr['label'].to_s : "#{b['nom']} · #{adr['ville']}"
+                { id: b['id'], nom: nom }
+              end.sort_by { |b| b[:nom].downcase }
+            else
+              @status = "Liste des bâtiments indisponible (#{code})."
+            end
+          end
+        end
+
+        def env_exporter
+          model = Sketchup.active_model
+          dir = File.join(ENV['TEMP'] || Dir.tmpdir, 'OC3_envoi')
+          FileUtils.mkdir_p(dir)
+          base = (model.title.to_s.empty? ? 'scan' : model.title).gsub(/[^\w\-]+/, '_')
+          path = File.join(dir, "#{base}.glb").tr('\\', '/')
+          @status = 'Export GLB en cours… (jusqu’à une minute pour un gros scan)'
+          @env[:phase] = 'export'
+          push_state
+          UI.start_timer(0.2, false) do
+            safe do
+              ok = begin
+                File.delete(path) if File.exist?(path)
+                model.export(path, { show_summary: false })
+              rescue StandardError => e
+                puts "[Assemblage scans] export GLB : #{e.message}"
+                false
+              end
+              @env[:phase] = 'idle'
+              if ok && File.exist?(path)
+                @env[:fichier] = path
+                @env[:lien] = nil
+                @status = "Export terminé : #{mo(File.size(path))}."
+                env_optimiser if File.size(path) > LIMITE_SCAN
+              else
+                @status = "Export GLB impossible ici : exporter à la main (Fichier → Exporter → Modèle 3D, format GLB), puis « Choisir un fichier »."
+              end
+              push_state
+            end
+          end
+        end
+
+        def env_choisir
+          dir = @env[:fichier] ? File.dirname(@env[:fichier]) : ''
+          path = UI.openpanel('Choisir le scan à envoyer (GLB)', dir, 'Modèle 3D GLB|*.glb||')
+          return unless path
+          @env[:fichier] = path.tr('\\', '/')
+          @env[:lien] = nil
+          env_optimiser if File.size(path) > LIMITE_SCAN
+        end
+
+        # gros fichier : allègement avec tools/optimiser_scan.mjs du projet OC³ (Node.js), sans bloquer SketchUp
+        def env_optimiser
+          src = @env[:fichier]
+          outil = @env[:outil].to_s
+          script = File.join(outil, 'optimiser_scan.mjs')
+          if outil.empty? || !File.exist?(script)
+            return @status = "Fichier de #{mo(File.size(src))}, au-delà de 24 Mo : indiquer le dossier « tools » du projet OC³ " \
+                             "(Allègement automatique) ou l'alléger avec tools/optimiser_scan.mjs."
+          end
+          dst = "#{src.sub(/\.glb\z/i, '')}_web.glb"
+          log = File.join(File.dirname(dst), 'optimisation.log')
+          @env[:phase] = 'optimisation'
+          @status = "Allègement du scan (#{mo(File.size(src))})… environ 30 secondes"
+          pid = begin
+            Process.spawn('node', script, src, dst, chdir: outil, out: log, err: log)
+          rescue StandardError => e
+            @env[:phase] = 'idle'
+            return @status = "Node.js introuvable (#{e.message}) : l'installer ou alléger le scan à la main."
+          end
+          @minuteur = UI.start_timer(1.0, true) do
+            safe do
+              fini = begin
+                Process.wait(pid, Process::WNOHANG)
+              rescue Errno::ECHILD
+                pid
+              end
+              if fini
+                UI.stop_timer(@minuteur)
+                @env[:phase] = 'idle'
+                if File.exist?(dst) && File.size(dst) <= LIMITE_SCAN
+                  @status = "Scan allégé : #{mo(File.size(src))} → #{mo(File.size(dst))}."
+                  @env[:fichier] = dst
+                else
+                  @status = "Allègement impossible : voir #{log}."
+                end
+                push_state
+              end
+            end
+          end
+        end
+
+        def env_corps(f, bnd)
+          nom = File.basename(f).dup.force_encoding('BINARY')
+          corps = ''.b
+          corps << "--#{bnd}\r\nContent-Disposition: form-data; name=\"nature\"\r\n\r\nscan\r\n".b
+          corps << "--#{bnd}\r\nContent-Disposition: form-data; name=\"nom\"\r\n\r\n".b << nom << "\r\n".b
+          corps << "--#{bnd}\r\nContent-Disposition: form-data; name=\"fichier\"; filename=\"scan.glb\"\r\n".b
+          corps << "Content-Type: model/gltf-binary\r\n\r\n".b
+          corps << File.binread(f) << "\r\n--#{bnd}--\r\n".b
+          corps
+        end
+
+        def env_envoyer
+          f = @env[:fichier]
+          return @status = "Coller la clé d'accès et tester la connexion." unless @env[:moi]
+          return @status = "Exporter ou choisir d'abord le fichier GLB." unless f && File.exist?(f)
+          return @status = "Fichier trop lourd (#{mo(File.size(f))}) : 24 Mo au plus." if File.size(f) > LIMITE_SCAN
+          bnd = "----OC3#{rand(10**12)}"
+          corps = env_corps(f, bnd)
+          type = "multipart/form-data; boundary=#{bnd}"
+          @env[:phase] = 'envoi'
+          @status = "Envoi de #{mo(File.size(f))} au site…"
+          env_http('POST', '/fichiers', corps, type) do |code, d|
+            if code == 201 && d['src']
+              env_apres_envoi(d)
+            else
+              # secours : envoi par Net::HTTP si la pile réseau de SketchUp a refusé ou abîmé le fichier
+              code2, d2 = env_envoi_net_http(corps, type)
+              if code2 == 201 && d2['src']
+                env_apres_envoi(d2)
+              else
+                @env[:phase] = 'idle'
+                @status = "Envoi refusé (#{code2.zero? ? code : code2}) : #{d2['erreur'] || d['erreur'] || 'erreur inconnue'}"
+              end
+            end
+          end
+        end
+
+        def env_envoi_net_http(corps, type)
+          require 'net/http'
+          uri = URI("#{@env[:url]}/api/fichiers")
+          http = Net::HTTP.new(uri.host, uri.port)
+          http.use_ssl = uri.scheme == 'https'
+          http.read_timeout = 300
+          req = Net::HTTP::Post.new(uri)
+          req['Authorization'] = "Bearer #{@env[:cle]}"
+          req['Content-Type'] = type
+          req.body = corps
+          rep = http.request(req)
+          [rep.code.to_i, (JSON.parse(rep.body.to_s) rescue {})]
+        rescue StandardError => e
+          [0, { 'erreur' => e.message }]
+        end
+
+        def env_apres_envoi(d)
+          niv = niveaux_modele
+          q = { 'scan' => d['src'], 'nom' => File.basename(@env[:fichier]), 'taille' => d['taille'],
+                'etage' => niv[:etage], 'niveaux' => niv[:niveaux] }
+          q['b'] = @env[:bat] unless @env[:bat].to_s.empty?
+          @env[:phase] = 'idle'
+          @env[:lien] = "#{@env[:url]}/#/l/nouveau?#{URI.encode_www_form(q)}"
+          @status = 'Scan envoyé : le formulaire du logement s’ouvre dans le navigateur.'
+          UI.openURL(@env[:lien])
+        end
       end
     end
 
@@ -2196,7 +2478,12 @@ module CN
         header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px}
         .title{font-size:15px;font-weight:650;letter-spacing:-.01em}
         .sub{font-size:12px;color:var(--mut)}
-        nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 10px;border-bottom:1px solid var(--line)}
+        nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 10px;border-bottom:1px solid var(--line)}
+        .col{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+        .txt{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%;color:var(--fg)}
+        .txt:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px rgba(31,111,235,.12)}
+        .envdet summary{cursor:pointer;font-size:12px;color:var(--mut)}
+        .envdet[open] summary{margin-bottom:8px}
         nav button{display:flex;align-items:center;justify-content:center;gap:5px;padding:10px 0 9px;border:0;
           border-bottom:2px solid transparent;background:none;color:var(--mut);font-size:12.5px;cursor:pointer}
         nav button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
@@ -2333,6 +2620,7 @@ module CN
         <button type="button" data-cmd="tab" data-tab="relier"><span class="num" id="n-relier">2</span>Relier</button>
         <button type="button" data-cmd="tab" data-tab="ajuster"><span class="num" id="n-ajuster">3</span>Ajuster</button>
         <button type="button" data-cmd="tab" data-tab="controle"><span class="num" id="n-controle">4</span>Contrôler</button>
+        <button type="button" data-cmd="tab" data-tab="envoyer"><span class="num" id="n-envoyer">5</span>Envoyer</button>
       </nav>
       <main>
         <div class="pane" id="p-import">
@@ -2442,6 +2730,30 @@ module CN
             <div id="checks"></div>
           </section>
         </div>
+
+        <div class="pane" id="p-envoyer">
+          <section>
+            <div class="lbl">Site OC³ Logements</div>
+            <label class="col">Adresse du site<input class="txt" id="envUrl" data-change="env_set" data-a='{"k":"url"}' spellcheck="false"></label>
+            <label class="col">Clé d’accès<input class="txt" type="password" id="envCle" data-change="env_set" data-a='{"k":"cle"}' autocomplete="off" spellcheck="false"></label>
+            <div class="meta">Sur le site : Mon compte → Clés d’accès → Créer une clé, puis la coller ici (une seule fois).</div>
+            <div class="row between"><span class="meta" id="envMoi"></span><button type="button" class="link" data-cmd="env_test">Tester la connexion</button></div>
+          </section>
+          <section>
+            <div class="lbl">Logement</div>
+            <label class="col">Bâtiment<select class="txt" id="envBat" data-change="env_set" data-a='{"k":"bat"}'></select></label>
+            <div class="meta" id="envNiv"></div>
+          </section>
+          <section>
+            <div class="lbl">Scan à envoyer (GLB)</div>
+            <div id="envFichier"></div>
+            <div class="grid2"><button type="button" class="btn" data-cmd="env_export">Exporter le modèle</button><button type="button" class="btn" data-cmd="env_choose">Choisir un fichier…</button></div>
+            <details class="envdet"><summary>Allègement automatique des gros fichiers</summary>
+              <label class="col">Dossier « tools » du projet OC³<input class="txt" id="envOutil" data-change="env_set" data-a='{"k":"outil"}' placeholder="…\PRD site\tools" spellcheck="false"></label>
+              <div class="meta">Au-delà de 24 Mo, le scan est allégé avec optimiser_scan.mjs (Node.js requis sur ce PC).</div>
+            </details>
+          </section>
+        </div>
       </main>
       <footer>
         <div id="toast" role="status"></div>
@@ -2545,7 +2857,7 @@ module CN
       function render(){
         if (!S) return;
         $('modelName').textContent = S.model;
-        ['import', 'relier', 'ajuster', 'controle'].forEach(function(t, i){
+        ['import', 'relier', 'ajuster', 'controle', 'envoyer'].forEach(function(t, i){
           var on = TAB === t;
           document.querySelector('nav [data-tab="' + t + '"]').className = on ? 'on' : '';
           $('p-' + t).className = 'pane' + (on ? ' on' : '');
@@ -2553,7 +2865,7 @@ module CN
           n.className = 'num' + (done ? ' done' : '');
           n.innerHTML = done ? svg(P.check, 10, 3.5) : String(i + 1);
         });
-        renderImport(); renderRelier(); renderAjuster(); renderControle(); renderFooter();
+        renderImport(); renderRelier(); renderAjuster(); renderControle(); renderEnvoyer(); renderFooter();
         $('toast').textContent = S.status || '';
       }
 
@@ -2725,6 +3037,28 @@ module CN
             }).join('') + '</div>' : '<div class="empty">Rien à signaler.</div>');
       }
 
+
+      function mo(o){ return String((o / 1048576).toFixed(1)).replace('.', ',') + ' Mo'; }
+      function renderEnvoyer(){
+        var e = S.env; if (!e) return;
+        var actif = document.activeElement;
+        if (actif !== $('envUrl')) $('envUrl').value = e.url || '';
+        if (actif !== $('envCle')) { $('envCle').value = ''; $('envCle').placeholder = e.cle_ok ? 'Clé enregistrée : ' + e.cle_apercu : 'oc3_…'; }
+        if (actif !== $('envOutil')) $('envOutil').value = e.outil || '';
+        $('envMoi').innerHTML = e.moi ? '<span class="st ok">' + svg(P.check, 11, 3) + ' ' + esc(e.moi.email) + '</span>' : (e.cle_ok ? 'Connexion non vérifiée' : 'Aucune clé enregistrée');
+        var o = '<option value="">' + (e.bats ? 'Choisir ensuite dans le formulaire du site' : (e.moi ? 'Chargement des bâtiments…' : 'Tester d’abord la connexion')) + '</option>';
+        if (e.bats) o += e.bats.map(function(b){ return '<option value="' + esc(b.id) + '"' + (b.id === e.bat ? ' selected' : '') + '>' + esc(b.nom) + '</option>'; }).join('');
+        $('envBat').innerHTML = o;
+        $('envNiv').textContent = 'Niveaux des blocs : ' + e.niveaux.texte;
+        var f = e.fichier, h;
+        if (e.phase === 'export') h = '<div class="live"><span class="spin"></span>Export GLB en cours…</div>';
+        else if (e.phase === 'optimisation') h = '<div class="live"><span class="spin"></span>Allègement du scan…</div>';
+        else if (f) h = '<div class="item col"><div class="row"><span class="grow"><b>' + esc(f.nom) + '</b></span><span class="numv">' + mo(f.taille) + '</span></div><div class="meta">' + (f.taille > e.limite ? 'Trop lourd : 24 Mo au plus' : 'Prêt à envoyer') + '</div></div>';
+        else h = '<div class="empty">Aucun fichier : exporter le modèle ou choisir un GLB.</div>';
+        if (e.lien) h += '<button type="button" class="link" data-cmd="env_open">Rouvrir le formulaire du logement</button>';
+        $('envFichier').innerHTML = h;
+      }
+
       function B(cmd, label, cls, dis){ return '<button type="button" class="btn big ' + (cls || '') + '" data-cmd="' + cmd + '"' + (dis ? ' disabled' : '') + '>' + esc(label) + '</button>'; }
 
       function renderFooter(){
@@ -2740,6 +3074,9 @@ module CN
         } else if (TAB === 'ajuster') {
           f.push(B('adj_cancel', 'Annuler', '', !S.adj.session));
           f.push(B('adj_validate', 'Valider la position', 'primary', !S.adj.session));
+        } else if (TAB === 'envoyer') {
+          var e = S.env, pret = e.moi && e.fichier && e.fichier.taille <= e.limite && e.phase === 'idle';
+          f.push(B('env_send', e.phase === 'envoi' ? 'Envoi…' : 'Envoyer au site', 'primary', !pret));
         } else {
           f.push(B('report', 'Rapport'));
           f.push(B('merge', 'Regrouper en un modèle', 'primary', !S.blocks.length));

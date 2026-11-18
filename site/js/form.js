@@ -203,8 +203,13 @@ export function formLogement(el, l, ctx, params = {}) {
     batimentId: params.b || '', etage: 0, niveaux: 1, porte: '', pieces: null, surface: null, statut: 'projet',
     photos: [], scan: null, infos: [], contacts: [], documents: [], historique: [], notes: '', loyer: null, occupation: null, acc: {}, publie: false,
   };
-  // Phase 2 : l'extension SketchUp ouvrira #/l/nouveau?b=…&scan=<url du scan envoyé>
-  if (!existe && params.scan) d.scan = { src: params.scan, nom: params.scan.split('/').pop(), format: 'glb', date: aujourdHui(), note: 'Envoyé depuis SketchUp' };
+  // Envoi depuis l'extension SketchUp (onglet Envoyer) : #/l/nouveau?scan=f:<id>&nom=…&taille=…&etage=…&niveaux=…&b=…
+  // Le scan est déjà sur le serveur ; ses aperçus fixes sont calculés à l'enregistrement.
+  if (!existe && params.scan) {
+    d.scan = { src: params.scan, nom: params.nom || params.scan.split('/').pop(), format: 'glb', taille: +params.taille || null, date: aujourdHui(), note: 'Envoyé depuis SketchUp', aCalculer: true };
+    if (params.etage !== undefined && params.etage !== '' && !isNaN(+params.etage)) d.etage = +params.etage;
+    if (+params.niveaux > 0) d.niveaux = Math.min(3, Math.round(+params.niveaux));
+  }
   const statutInit = l?.statut;
   const occInit = l?.occupation || null;
   const attente = creerAttente();
@@ -378,20 +383,25 @@ export function formLogement(el, l, ctx, params = {}) {
       const etape = (t) => { btn.querySelector('span').textContent = t; };
       etape('Envoi des photos…');
       for (const p of d.photos) p.src = await attente.valider(p.src, ctx.store, { image: true });
-      if (d.scan && attente.est(d.scan.src)) {
-        // aperçus fixes calculés dans le navigateur avant l'envoi (vue d'ensemble + une coupe par niveau)
+      if (d.scan && (attente.est(d.scan.src) || d.scan.aCalculer)) {
+        // aperçus fixes calculés dans le navigateur (vue d'ensemble + une coupe par niveau) :
+        // fichier choisi ici, ou scan déjà envoyé depuis SketchUp
         etape('Calcul des aperçus du scan…');
         const apercus = [];
         try {
           const { imagesScan } = await import('./rendu3d.js');
-          const v = await imagesScan(attente.url(d.scan.src), { largeur: 1200, hauteur: 750, niveaux: d.niveaux, qualite: 0.82 });
+          const source = attente.est(d.scan.src) ? attente.url(d.scan.src) : await ctx.store.fileUrl(d.scan.src);
+          const v = await imagesScan(source, { largeur: 1200, hauteur: 750, niveaux: d.niveaux, qualite: 0.82 });
           const versBlob = (u) => fetch(u).then((r) => r.blob());
           apercus.push({ vue: 'ensemble', src: await ctx.store.putFile(await versBlob(v.ensemble), { nature: 'apercu', nom: 'apercu-ensemble.jpg' }) });
           for (const c of v.coupes) apercus.push({ vue: 'coupe', niveau: c.niveau, src: await ctx.store.putFile(await versBlob(c.image), { nature: 'apercu', nom: `apercu-coupe-${c.niveau}.jpg` }) });
         } catch (ex) { console.warn('Aperçus du scan impossibles', ex); }
-        etape('Envoi du scan…');
-        d.scan.src = await attente.valider(d.scan.src, ctx.store, { nature: 'scan' });
+        if (attente.est(d.scan.src)) {
+          etape('Envoi du scan…');
+          d.scan.src = await attente.valider(d.scan.src, ctx.store, { nature: 'scan' });
+        }
         d.scan.apercus = apercus;
+        delete d.scan.aCalculer;
       }
       etape('Envoi des documents…');
       for (const doc of d.documents) { doc.src = await attente.valider(doc.src, ctx.store, { nature: 'document' }); delete doc.nomFichier; }

@@ -499,10 +499,18 @@ route('POST', '/fichiers', async (c) => {
   let mime = f.type || 'application/octet-stream';
   if (nature === 'scan' && /\.glb$/i.test(f.name)) mime = 'model/gltf-binary';
   if (!TYPES_OK[nature].test(mime)) erreur(415, 'Type de fichier non accepté.');
+  const contenu = await f.arrayBuffer();
+  // un GLB commence par « glTF », version 2, et annonce sa longueur : on vérifie qu'il est arrivé entier
+  if (nature === 'scan' && mime === 'model/gltf-binary') {
+    const v = new DataView(contenu);
+    if (contenu.byteLength < 12 || v.getUint32(0, true) !== 0x46546c67 || v.getUint32(4, true) !== 2 || v.getUint32(8, true) !== contenu.byteLength) {
+      erreur(400, 'Fichier GLB incomplet ou endommagé pendant l’envoi.');
+    }
+  }
   const id = nouvelId('f');
   const nom = texte(fd.get('nom') || f.name || 'fichier', 120);
   const cle = `u/${c.qui.orgId || c.qui.id}/${id}-${nom.replace(/[^a-z0-9._-]+/gi, '_')}`;
-  await c.env.FICHIERS.put(cle, await f.arrayBuffer(), { metadata: { type: mime } });
+  await c.env.FICHIERS.put(cle, contenu, { metadata: { type: mime } });
   await c.db.prepare('INSERT INTO fichiers (id, cle, nom, type_mime, taille, nature, cree_par) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, cle, nom, mime, f.size, nature, c.qui.id).run();
   await journal(c, 'fichier_ajoute', 'fichier', id, `${nature} · ${nom}`);
   return json({ id, src: `f:${id}`, nom, taille: f.size, type: mime }, 201);

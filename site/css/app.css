@@ -807,7 +807,8 @@ a.bien-l:hover { background: var(--soft); }
 .v3d-stage { position: relative; overflow: hidden; }
 .v3d-filigrane { position: absolute; inset: -50%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 70px 90px; transform: rotate(-24deg); pointer-events: none; user-select: none; color: rgba(15, 23, 42, .13); font: 600 13px/1 system-ui, sans-serif; white-space: nowrap; z-index: 2; }
 :root[data-theme="dark"] .v3d-filigrane { color: rgba(255, 255, 255, .12); }
-.chk.pub-chk { align-items: flex-start; }
+.chk.pub-chk { align-items: flex-start; height: auto; padding: 4px 0; }
+.chk.pub-chk input { margin-top: 3px; }
 .chk.pub-chk .t b { display: block; font-weight: 600; }
 .chk.pub-chk .t .meta { display: block; font-size: 12px; }
 @media (max-width: 899px) {
