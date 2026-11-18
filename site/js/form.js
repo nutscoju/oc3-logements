@@ -39,7 +39,8 @@ function piedFormulaire(existe, libelle) {
 function choixProprietaire(ctx, id, libelle, valeur, aucun) {
   if (ctx.store.role() !== 'admin') return '';
   const orgs = ctx.store.organisations.slice().sort((a, b) => cmp(a.nom, b.nom));
-  return `<label class="f" style="margin-top:10px"><span class="lbl">${esc(libelle)}</span><select id="${id}"><option value="">${esc(aucun)}</option>${orgs.map((o) => `<option value="${esc(o.id)}"${o.id === valeur ? ' selected' : ''}>${esc(o.nom)} · ${o.type === 'entreprise' ? 'entreprise' : 'propriétaire'}</option>`).join('')}</select></label>`;
+  const groupe = (t, l) => (l.length ? `<optgroup label="${t}">${l.map((o) => `<option value="${esc(o.id)}"${o.id === valeur ? ' selected' : ''}>${esc(o.nom)}</option>`).join('')}</optgroup>` : '');
+  return `<label class="f" style="margin-top:10px"><span class="lbl">${esc(libelle)}</span><select id="${id}"><option value="">${esc(aucun)}</option>${groupe('Entreprises', orgs.filter((o) => o.type === 'entreprise'))}${groupe('Propriétaires particuliers', orgs.filter((o) => o.type === 'proprietaire'))}</select></label>`;
 }
 
 // ---------------------------------------------------------------- photos (commun)

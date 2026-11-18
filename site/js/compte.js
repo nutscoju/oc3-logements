@@ -143,8 +143,8 @@ function etape2fa(el, ctx, retour) {
   });
 }
 
-async function etapeConfig2fa(el, ctx, retour) {
-  el.innerHTML = `${tete('Activer la double authentification', 'Obligatoire pour les administrateurs.')}<div class="ph-body"><div class="meta">Préparation…</div></div>`;
+async function etapeConfig2fa(el, ctx, retour, depuisCompte = false) {
+  el.innerHTML = `${tete('Activer la double authentification', 'Un code à 6 chiffres sera demandé à chaque connexion, en plus du mot de passe.')}<div class="ph-body"><div class="meta">Préparation…</div></div>`;
   brancherFermer(el, ctx);
   let p;
   try { p = await api('POST', '/auth/2fa/preparer'); } catch (ex) { el.querySelector('.ph-body').innerHTML = `<div class="err">${esc(ex.message)}</div>`; return; }
@@ -157,13 +157,15 @@ async function etapeConfig2fa(el, ctx, retour) {
       ${champ('aCode', 'Code', 'text', 'inputmode="numeric" autocomplete="one-time-code" maxlength="7" class="code" required')}
       ${erreurBox}
       <button type="submit" class="btn primary large">Activer</button>
-      <button type="button" class="link" data-a="annuler">Se déconnecter</button>
+      <button type="button" class="link" data-a="annuler">${depuisCompte ? 'Annuler' : 'Se déconnecter'}</button>
     </form>`;
-  el.querySelector('[data-a="annuler"]').addEventListener('click', () => ctx.deconnexion());
+  el.querySelector('[data-a="annuler"]').addEventListener('click', () => (depuisCompte ? pageCompte(el, ctx) : ctx.deconnexion()));
   el.querySelector('form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const r = await envoyer(el, el.querySelector('[type=submit]'), () => api('POST', '/auth/2fa/activer', { code: el.querySelector('#aCode').value }));
-    if (r) { toast('Double authentification activée', 'ok'); await ctx.apresConnexion(retour); }
+    if (!r) return;
+    toast('Double authentification activée', 'ok');
+    if (depuisCompte) { await ctx.store.recharger(); pageCompte(el, ctx); } else await ctx.apresConnexion(retour);
   });
 }
 
@@ -174,7 +176,7 @@ export async function pageLien(el, ctx, jeton) {
   let l;
   try { l = await api('GET', `/liens/${encodeURIComponent(jeton)}`); } catch (ex) { el.querySelector('.ph-body').innerHTML = `<div class="err">${esc(ex.message)}</div>`; return; }
   const titres = { admin: 'Invitation administrateur', membre: `Rejoindre ${l.organisation?.nom || 'l’équipe'}`, reinitialisation: 'Nouveau mot de passe' };
-  const sous = { admin: 'Créer un compte administrateur. La double authentification sera demandée ensuite.', membre: `Créer un compte membre de ${l.organisation?.nom || 'cette organisation'} (${l.organisation?.type === 'entreprise' ? 'entreprise' : 'propriétaire'}).`, reinitialisation: `Compte : ${l.email || ''}` };
+  const sous = { admin: 'Créer un compte administrateur. La double authentification (facultative) s’active ensuite dans « Mon compte ».', membre: `Créer un compte membre de ${l.organisation?.nom || 'cette organisation'} (${l.organisation?.type === 'entreprise' ? 'entreprise' : 'propriétaire'}).`, reinitialisation: `Compte : ${l.email || ''}` };
   el.innerHTML = `${tete(titres[l.type], esc(sous[l.type]))}
     <form class="ph-body auth" novalidate>
       ${l.type !== 'reinitialisation' ? champ('lNom', 'Nom', 'text', 'autocomplete="name" maxlength="80"') + champ('lEmail', 'E-mail', 'email', 'autocomplete="email" required') : ''}
@@ -198,8 +200,9 @@ export function pageCompte(el, ctx) {
   const moi = ctx.store.moi;
   if (!moi) { ctx.aller('#/connexion?retour=%23%2Fcompte'); return; }
   const org = moi.organisation;
-  const pro = moi.role === 'pro', adminOuPro = ['pro', 'admin'].includes(moi.role);
-  el.innerHTML = `${tete('Mon compte', `${esc(moi.email)} · ${esc(libelleRole(moi))}${org ? ` · ${esc(org.nom)}` : ''}`)}
+  const entreprise = org?.type === 'entreprise';
+  const pro = moi.role === 'pro' && entreprise, adminOuPro = ['pro', 'admin'].includes(moi.role);
+  el.innerHTML = `${tete('Mon compte', `${esc(moi.email)} · ${esc(libelleRole(moi))}${entreprise ? ` · ${esc(org.nom)}` : ''}`)}
     <div class="ph-body compte">
       <section><div class="sh">Profil</div>
         <form class="row-f" data-f="profil"><label class="f grow"><span class="lbl">Nom affiché</span><input type="text" id="mNom" value="${esc(moi.nom)}" maxlength="80"></label><button type="submit" class="btn">Enregistrer</button></form></section>
@@ -208,7 +211,11 @@ export function pageCompte(el, ctx) {
           <label class="f"><span class="lbl">Mot de passe actuel</span><input type="password" id="mAct" autocomplete="current-password"></label>
           <label class="f"><span class="lbl">Nouveau (10 caractères min.)</span><input type="password" id="mNouv" autocomplete="new-password"></label>
           <div class="err" data-err-mdp hidden></div><div class="row end span2"><button type="submit" class="btn">Changer le mot de passe</button></div></form></section>
-      ${moi.role === 'admin' ? `<section><div class="sh">Double authentification</div><div class="ok-line">${icon('shield', 16)} Active · code demandé à chaque connexion</div></section>` : ''}
+      <section data-2fa><div class="sh">Double authentification</div>
+        ${moi.totp ? `<div class="ok-line">${icon('shield', 16)} Active : un code de l’application du téléphone est demandé à chaque connexion.</div>
+          <form class="row-f" data-f="sans2fa"><label class="f grow"><span class="lbl">Mot de passe, pour désactiver</span><input type="password" id="m2Mdp" autocomplete="current-password"></label><button type="submit" class="btn">Désactiver</button></form><div class="err" data-err-2fa hidden></div>`
+        : `<p class="meta">Facultative. Ajoute un code à 6 chiffres (application d’authentification du téléphone) à chaque connexion${moi.role === 'admin' ? ' : recommandée pour un compte administrateur' : ''}.</p><div><button type="button" class="btn" data-a="activer2fa">${icon('shield', 15)}<span>Activer la double authentification</span></button></div>`}
+      </section>
       ${moi.role === 'utilisateur' ? `<section data-demande></section>` : ''}
       ${pro ? `<section data-equipe><div class="sh">Équipe · ${esc(org?.nom || '')}</div><div class="meta">Chargement…</div></section>` : ''}
       ${adminOuPro ? `<section data-cles><div class="sh">Clés d’accès (extension SketchUp)</div><div class="meta">Chargement…</div></section>` : ''}
@@ -216,6 +223,17 @@ export function pageCompte(el, ctx) {
     </div>`;
   brancherFermer(el, ctx);
   el.querySelector('[data-a="deconnexion"]').addEventListener('click', () => ctx.deconnexion());
+  el.querySelector('[data-a="activer2fa"]')?.addEventListener('click', () => etapeConfig2fa(el, ctx, '#/compte', true));
+  el.querySelector('[data-f="sans2fa"]')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const err = el.querySelector('[data-err-2fa]');
+    try {
+      await api('POST', '/auth/2fa/desactiver', { mdp: el.querySelector('#m2Mdp').value });
+      await ctx.store.recharger();
+      toast('Double authentification désactivée', 'ok');
+      pageCompte(el, ctx);
+    } catch (ex) { err.hidden = false; err.textContent = ex.message; }
+  });
   el.querySelector('[data-f="profil"]').addEventListener('submit', async (e) => {
     e.preventDefault();
     try { await api('PATCH', '/moi', { nom: el.querySelector('#mNom').value }); await ctx.store.recharger(); toast('Profil enregistré', 'ok'); } catch (ex) { toast(ex.message, 'err'); }
@@ -334,7 +352,8 @@ export function pageMesBiens(el, ctx) {
   const bats = s.batiments.filter((b) => idsB.has(b.id)).sort((a, b) => cmp(nomBatiment(a), nomBatiment(b)));
   const nPub = mesL.filter((l) => l.publie).length, nDispo = mesL.filter((l) => l.occupation === 'disponible').length;
   const nVisibles = mesL.filter((l) => l.publie && l.occupation === 'disponible').length;
-  el.innerHTML = `${tete(tout ? 'Tous les biens' : 'Mes biens', `${bats.length} bâtiment${bats.length > 1 ? 's' : ''} · ${mesL.length} logement${mesL.length > 1 ? 's' : ''} · ${nPub} publié${nPub > 1 ? 's' : ''}, ${mesL.length - nPub} brouillon${mesL.length - nPub > 1 ? 's' : ''} · ${nDispo} disponible${nDispo > 1 ? 's' : ''}`, moi.organisation?.nom || 'Gestion')}
+  const fil = moi.organisation?.type === 'entreprise' ? moi.organisation.nom : moi.role === 'pro' ? 'Propriétaire' : 'Gestion';
+  el.innerHTML = `${tete(tout ? 'Tous les biens' : 'Mes biens', `${bats.length} bâtiment${bats.length > 1 ? 's' : ''} · ${mesL.length} logement${mesL.length > 1 ? 's' : ''} · ${nPub} publié${nPub > 1 ? 's' : ''}, ${mesL.length - nPub} brouillon${mesL.length - nPub > 1 ? 's' : ''} · ${nDispo} disponible${nDispo > 1 ? 's' : ''}`, fil)}
     <div class="ph-body">
       <div class="row wrap">
         <a class="btn primary sm" href="#/b/nouveau">${icon('plus', 14, 2.2)}<span>Nouveau bâtiment</span></a>

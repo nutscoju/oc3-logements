@@ -77,7 +77,8 @@ async function ouvrirSession(c, u, etape = 'ok') {
   await c.db.prepare('UPDATE utilisateurs SET connecte_le = ? WHERE id = ?').bind(dateSql(), u.id).run();
   c.cookies.push(cookieSession(jeton));
 }
-const etapeInitiale = (u) => (u.role === 'admin' ? (u.totp_actif ? '2fa' : '2fa_config') : 'ok');
+// double authentification facultative (tous les comptes) : le code n'est demandé que si elle est activée
+const etapeInitiale = (u) => (u.totp_actif ? '2fa' : 'ok');
 
 async function verifierTurnstile(c, jeton) {
   if (!c.env.TURNSTILE_SECRET) return; // non configuré (développement)
@@ -194,6 +195,16 @@ route('POST', '/auth/2fa/verifier', async (c) => {
   return json({ moi: await moi(c) });
 });
 
+route('POST', '/auth/2fa/desactiver', async (c) => {
+  exiger(c);
+  const b = await lireJson(c.req);
+  if (!(await verifierMdp(String(b.mdp || ''), c.qui.compte))) erreur(401, 'Mot de passe incorrect.');
+  await c.db.prepare('UPDATE utilisateurs SET totp_actif = 0, totp_secret = NULL WHERE id = ?').bind(c.qui.id).run();
+  await journal(c, '2fa_desactivee', 'utilisateur', c.qui.id);
+  c.qui.compte = { ...c.qui.compte, totp_actif: 0 };
+  return json({ moi: await moi(c) });
+});
+
 route('POST', '/auth/mot-de-passe', async (c) => {
   exiger(c);
   const b = await lireJson(c.req);
@@ -305,6 +316,14 @@ async function controlerFichiers(c, avant, apres) {
 }
 const ligneB = (c, id) => c.db.prepare('SELECT * FROM batiments WHERE id = ? AND supprime_le IS NULL').bind(id).first();
 const ligneL = (c, id) => c.db.prepare('SELECT * FROM logements WHERE id = ? AND supprime_le IS NULL').bind(id).first();
+const typeOrg = async (c, id) => (id ? (await c.db.prepare('SELECT type FROM organisations WHERE id = ?').bind(id).first())?.type : null);
+/** Fiche personnelle d'un propriétaire particulier (créée si besoin) : elle porte ses biens, sans être une organisation à gérer. */
+async function fichePersonnelle(c, u) {
+  if (u.organisation_id && (await typeOrg(c, u.organisation_id)) === 'proprietaire') return u.organisation_id;
+  const id = nouvelId('o');
+  await c.db.prepare("INSERT INTO organisations (id, nom, type) VALUES (?, ?, 'proprietaire')").bind(id, u.nom || u.email).run();
+  return id;
+}
 async function orgValide(c, id) {
   if (!id) return null;
   if (!(await c.db.prepare('SELECT 1 FROM organisations WHERE id = ?').bind(id).first())) erreur(400, 'Propriétaire inconnu.');
@@ -592,6 +611,7 @@ route('GET', '/equipe', async (c) => {
 });
 route('POST', '/equipe/liens', async (c) => {
   exiger(c, 'pro');
+  if ((await typeOrg(c, c.qui.orgId)) === 'proprietaire') erreur(403, 'Un propriétaire particulier n’a pas d’équipe.');
   return json(await creerLien(c, 'membre', { organisationId: c.qui.orgId }), 201);
 });
 route('DELETE', '/equipe/membres/:id', async (c) => {
@@ -652,9 +672,16 @@ route('PATCH', '/admin/utilisateurs/:id', async (c) => {
     if (u.super_admin && b.role !== 'admin') erreur(403, 'L’admin d’origine reste admin.');
     role = b.role;
   }
-  if ('organisationId' in b) org = await orgValide(c, b.organisationId);
-  if (role === 'pro' && !org) erreur(400, 'Un compte entreprise / propriétaire doit être rattaché à une organisation.');
-  if (role === 'utilisateur') org = null; // un admin peut aussi appartenir à une organisation (facultatif)
+  if (b.proprietaire === true) {
+    // propriétaire particulier : pas d'organisation à choisir ; sa fiche personnelle (invisible) porte ses biens
+    if (role !== 'pro') erreur(400, 'Un propriétaire particulier a le rôle entreprise / propriétaire.');
+    org = await fichePersonnelle(c, u);
+  } else if ('organisationId' in b) {
+    org = await orgValide(c, b.organisationId);
+    if (org && (await typeOrg(c, org)) === 'proprietaire' && org !== u.organisation_id) erreur(400, 'On ne rejoint pas la fiche d’un propriétaire particulier : choisir une entreprise.');
+  }
+  if (role === 'pro' && !org) erreur(400, 'Un compte entreprise doit être rattaché à une entreprise.');
+  if (role === 'utilisateur') org = null; // un admin peut aussi appartenir à une entreprise (facultatif)
   if ('desactive' in b) { if (u.super_admin) erreur(403, 'L’admin d’origine ne peut pas être désactivé.'); desactive = b.desactive ? 1 : 0; }
   await c.db.prepare('UPDATE utilisateurs SET role = ?, organisation_id = ?, desactive = ? WHERE id = ?').bind(role, org, desactive, u.id).run();
   if (desactive || role !== u.role) await c.db.prepare('DELETE FROM sessions WHERE utilisateur_id = ?').bind(u.id).run();
@@ -674,7 +701,11 @@ route('POST', '/admin/liens', async (c) => {
     if (u.role === 'admin' && !c.qui.superAdmin && u.id !== c.qui.id) erreur(403, 'Seul l’admin d’origine peut réinitialiser un admin.');
     return json(await creerLien(c, 'reinitialisation', { utilisateurId: u.id, heures: 24 }), 201);
   }
-  if (b.type === 'membre') return json(await creerLien(c, 'membre', { organisationId: await orgValide(c, b.organisationId) }), 201);
+  if (b.type === 'membre') {
+    const org = await orgValide(c, b.organisationId);
+    if ((await typeOrg(c, org)) === 'proprietaire') erreur(400, 'Invitation possible seulement pour une entreprise.');
+    return json(await creerLien(c, 'membre', { organisationId: org }), 201);
+  }
   erreur(400, 'Type de lien inconnu.');
 });
 route('POST', '/admin/organisations', async (c) => {
@@ -732,7 +763,9 @@ route('POST', '/admin/demandes/:id', async (c) => {
   if (!d) erreur(404, 'Demande introuvable ou déjà traitée.');
   const b = await lireJson(c.req);
   if (b.decision === 'accepter') {
-    let org = b.organisationId ? await orgValide(c, b.organisationId) : null;
+    // propriétaire : toujours sa propre fiche ; entreprise : nouvelle ou existante
+    let org = d.type === 'entreprise' && b.organisationId ? await orgValide(c, b.organisationId) : null;
+    if (org && (await typeOrg(c, org)) !== 'entreprise') erreur(400, 'Choisir une entreprise.');
     if (!org) {
       org = nouvelId('o');
       await c.db.prepare('INSERT INTO organisations (id, nom, type, siret) VALUES (?, ?, ?, ?)').bind(org, d.nom, d.type, d.siret || null).run();

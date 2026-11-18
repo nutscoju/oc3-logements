@@ -15,7 +15,7 @@ npm run dev                                         # http://127.0.0.1:8788
 ```
 Premier compte : « Se connecter » → « Créer un compte » → déplier « Installation : premier administrateur » et saisir
 le code d'installation (`CLE_INSTALLATION` dans `.dev.vars`, fichier local non versionné). Ce compte devient
-l'**admin d'origine** et doit activer la double authentification (application d'authentification sur le téléphone).
+l'**admin d'origine**. La double authentification (application du téléphone) est facultative : « Mon compte ».
 Les comptes suivants s'inscrivent normalement (rôle utilisateur).
 
 `python tools/serve.py` ne suffit plus pour le site (pas d'API) ; il sert encore aux planches de `maquettes/`.
@@ -196,10 +196,14 @@ Le script pilote Chrome ou Edge déjà installés (playwright-core, aucun naviga
 - **Propriété** : une *organisation* (entreprise ou propriétaire, une ou plusieurs personnes) possède des bâtiments
   entiers et/ou des logements seuls (copropriété). Le propriétaire d'un bâtiment gère tous ses logements.
   L'admin attribue les biens dans les formulaires (« Propriétaire du bâtiment », « Propriétaire du logement »).
-- **Organisations** (Administration → Organisations) : création, modification (nom, type, SIRET), suppression
-  définitive avec transfert facultatif des biens à une autre organisation (sinon biens gérés par les admins) ; les
-  membres entreprise / propriétaire redeviennent utilisateurs. Un **admin peut aussi appartenir à une organisation**
-  (Comptes → colonne Organisation) : « Mes biens » montre alors ses biens, avec une bascule « Tous les biens ».
+- **Entreprises et propriétaires particuliers** (choix de Corentin, 18/11/2026). Un compte « Entreprise » est membre
+  d'une entreprise (Administration → Entreprises : création, modification, suppression définitive avec transfert
+  facultatif des biens ; invitations de membres ; équipe dans « Mon compte »). Un compte « Propriétaire (particulier) »
+  n'a **aucune organisation à créer ni à gérer** : en coulisse, une fiche personnelle invisible (type `proprietaire`
+  dans la table `organisations`) porte ses biens ; pas d'équipe. L'admin attribue les biens dans les formulaires
+  (« Propriétaire » : groupes Entreprises / Propriétaires particuliers). Un admin peut appartenir à une entreprise
+  (Comptes → colonne Entreprise) : « Mes biens » montre alors ses biens, avec une bascule « Tous les biens » ; passer
+  un compte entreprise en admin lui garde son entreprise.
 - **Demande de rôle** : Mon compte → « Compte entreprise / propriétaire » (nom, SIRET, message) → Administration →
   Demandes → Accepter (nouvelle organisation ou rattachement à une existante). La personne se reconnecte.
 - **Équipe** : un membre d'une organisation crée un lien d'invitation (Mon compte → Équipe) pour un collègue.
@@ -208,7 +212,9 @@ Le script pilote Chrome ou Edge déjà installés (playwright-core, aucun naviga
 - **Corbeille** : une suppression est récupérable 30 jours, puis définitive (avec les fichiers devenus inutiles).
 - **Journal** : chaque action (connexion, création, modification, suppression, rôle, lien, clé…) est notée ; visible
   dans Administration → Journal.
-- **Double authentification** obligatoire pour les admins (code TOTP à 6 chiffres, application du téléphone).
+- **Double authentification** facultative pour tous les comptes, conseillée pour les admins (code TOTP à 6 chiffres,
+  application du téléphone) : « Mon compte » → Activer / Désactiver (mot de passe demandé pour désactiver).
+  Choix de Corentin le 18/11/2026 (elle était d'abord obligatoire pour les admins).
 - **Clés d'accès** (Mon compte, entreprises / propriétaires / admins) : pour la future extension SketchUp, qui enverra
   `Authorization: Bearer oc3_…` sur `POST /api/fichiers` (nature `scan`) puis `POST /api/logements`.
 - **Favoris** : étoile dans la fiche d'un logement (comptes connectés), liste dans « Mes favoris ».

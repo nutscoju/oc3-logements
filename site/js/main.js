@@ -195,7 +195,8 @@ function ouvrir(rendu, type = 'fiche', { large = false } = {}) {
   // pages d'administration en grand format ; sinon, le format choisi par l'utilisateur
   p.classList.toggle('large', large || lire('cartepmr.panelGrand', '0') === '1');
   c.scrollTop = 0;
-  etat.nettoyer = rendu(c) || null;
+  const r = rendu(c); // une page peut être asynchrone (promesse) : seule une fonction sert au nettoyage
+  etat.nettoyer = typeof r === 'function' ? r : null;
   if (!p.classList.contains('on')) {
     p.classList.add('on');
     document.body.classList.add('panel-on');
@@ -374,7 +375,7 @@ function brancherEntete() {
       { titre: `${m.nom || m.email} · ${libelleRole(m)}` },
       { label: 'Mon compte', desc: m.email, icon: 'user', action: () => ctx.aller('#/compte') },
       { label: 'Mes favoris', desc: `${m.favoris.length} logement${m.favoris.length > 1 ? 's' : ''}`, icon: 'star', action: () => ctx.aller('#/favoris') },
-      ...(m.role === 'pro' ? [{ label: 'Mes biens', desc: m.organisation?.nom || 'Bâtiments et logements', icon: 'building', action: () => ctx.aller('#/mes-biens') }] : []),
+      ...(m.role === 'pro' ? [{ label: 'Mes biens', desc: m.organisation?.type === 'entreprise' ? m.organisation.nom : 'Bâtiments et logements', icon: 'building', action: () => ctx.aller('#/mes-biens') }] : []),
       ...(m.role === 'admin' ? [
         { label: 'Administration', desc: 'Comptes, organisations, demandes, journal', icon: 'shield', action: () => ctx.aller('#/admin') },
         ...(m.organisation ? [{ label: 'Mes biens', desc: m.organisation.nom, icon: 'building', action: () => ctx.aller('#/mes-biens') }] : []),
