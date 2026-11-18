@@ -75,6 +75,13 @@ export function formBatiment(el, b, ctx, params = {}) {
     d.lat = +params.lat; d.lon = +params.lon;
     d.adresse = { label: params.adresse || '', ville: params.ville || '', codePostal: params.cp || '' };
   }
+  // envoi depuis SketchUp « Nouveau bâtiment » : type et niveaux repris, puis enchaînement sur le logement
+  const depuisSketchup = !b && !!params.scan;
+  if (depuisSketchup) {
+    if (['maison', 'immeuble'].includes(params.type)) d.type = params.type;
+    const haut = (+params.etage || 0) + Math.max(1, +params.niveaux || 1) - 1;
+    if (haut > 0) d.etages = Math.min(20, haut);
+  }
   const coordsInit = [d.lat, d.lon].join();
   const attente = creerAttente();
 
@@ -86,6 +93,7 @@ export function formBatiment(el, b, ctx, params = {}) {
         <h2>${existe ? esc(nomBatiment(b)) : 'Nouveau bâtiment'}</h2>
       </div>
       <div class="ph-body">
+        ${depuisSketchup ? `<div class="info-line">${icon('cube', 16)}<span>Scan reçu de SketchUp${params.docnom ? ` (et ${esc(params.docnom)})` : ''}. Saisir l’adresse du bâtiment ; le formulaire du logement s’ouvre ensuite, avec le scan joint.</span></div>` : ''}
         <section>
           <label class="f" for="fAdr"><span class="lbl">Adresse *</span></label>
           <div class="ac"><div class="input-ic">${icon('search', 16)}<input id="fAdr" type="text" placeholder="N° et voie, commune" value="${esc(d.adresse?.label || '')}" required></div></div>
@@ -185,6 +193,13 @@ export function formBatiment(el, b, ctx, params = {}) {
       if (existe && [d.lat, d.lon].join() !== coordsInit) ctx.oublierEmprise(b);
       const s = await ctx.store.saveBatiment(d);
       toast(existe ? 'Bâtiment enregistré' : 'Bâtiment créé', 'ok');
+      if (depuisSketchup) {
+        const suite = new URLSearchParams({ b: s.id });
+        for (const k of ['scan', 'nom', 'taille', 'etage', 'niveaux', 'doc', 'docnom', 'doctaille']) if (params[k] !== undefined) suite.set(k, params[k]);
+        toast('Bâtiment créé : compléter le logement', 'ok');
+        ctx.aller(`#/l/nouveau?${suite}`);
+        return;
+      }
       ctx.aller(`#/b/${s.id}`, { voler: !existe || [d.lat, d.lon].join() !== coordsInit });
     } catch (ex) {
       err.hidden = false; err.textContent = `Enregistrement impossible : ${ex.message}`;
@@ -209,6 +224,7 @@ export function formLogement(el, l, ctx, params = {}) {
     d.scan = { src: params.scan, nom: params.nom || params.scan.split('/').pop(), format: 'glb', taille: +params.taille || null, date: aujourdHui(), note: 'Envoyé depuis SketchUp', aCalculer: true };
     if (params.etage !== undefined && params.etage !== '' && !isNaN(+params.etage)) d.etage = +params.etage;
     if (+params.niveaux > 0) d.niveaux = Math.min(3, Math.round(+params.niveaux));
+    if (params.doc) d.documents.push({ titre: 'Modèle SketchUp', src: params.doc, nomFichier: params.docnom || 'modele.skp', type: 'skp', taille: +params.doctaille || null, date: aujourdHui() });
   }
   const statutInit = l?.statut;
   const occInit = l?.occupation || null;

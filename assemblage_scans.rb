@@ -22,7 +22,7 @@ require 'uri'
 module CN
   module AssemblageScans
 
-    VERSION = '2.1.1'.freeze
+    VERSION = '2.2.0'.freeze
     SITE_OC3 = 'https://oc3-logements.pages.dev'.freeze # site OC³ Logements (modifiable dans l'onglet Envoyer)
     LIMITE_SCAN = 24 * 1024 * 1024                         # taille maximale d'un scan envoyé (stockage du site)
     PREFS   = 'CN_AssemblageScans'.freeze
@@ -1129,8 +1129,9 @@ module CN
            et regroupement final en un seul modèle.
 
         5. ENVOYER : colle une fois ta clé d'accès du site OC³ Logements (Mon compte → Clés d'accès),
-           choisis le bâtiment, exporte le modèle en GLB (ou choisis un GLB), puis Envoyer au site :
-           le formulaire du nouveau logement s'ouvre dans le navigateur, avec le scan et les niveaux.
+           choisis un bâtiment existant ou « Nouveau bâtiment » (maison…), exporte le modèle en GLB
+           (ou choisis un GLB), coche « Joindre le fichier SketchUp » si besoin, puis Envoyer au site :
+           le formulaire s'ouvre dans le navigateur, avec le scan, les niveaux et le .skp en document.
 
         Astuce : si deux blocs se superposent, masque-en un avec l'œil (onglet Importer) pour cliquer l'autre.
       TXT
@@ -1278,7 +1279,7 @@ module CN
           when 'report' then report
           when 'merge' then merge
           # Envoyer
-          when 'env_set' then env_set(d['k'].to_s, d['v'].to_s)
+          when 'env_set' then env_set(d['k'].to_s, d.key?('on') ? d['on'] : d['v'].to_s)
           when 'env_test' then env_test
           when 'env_export' then env_exporter
           when 'env_choose' then env_choisir
@@ -2197,7 +2198,8 @@ module CN
             url: Sketchup.read_default(PREFS, 'oc3_url', SITE_OC3).to_s,
             cle: Sketchup.read_default(PREFS, 'oc3_cle', '').to_s,
             outil: Sketchup.read_default(PREFS, 'oc3_outil', '').to_s,
-            moi: nil, bats: nil, bat: '', fichier: nil, phase: 'idle', lien: nil
+            moi: nil, bats: nil, bat: '', fichier: nil, phase: 'idle', lien: nil,
+            cible: 'existant', type_bat: 'maison', skp: Sketchup.read_default(PREFS, 'oc3_skp', false) ? true : false
           }
           @requetes = []
         end
@@ -2214,7 +2216,8 @@ module CN
             outil: e[:outil], outil_ok: !e[:outil].empty? && File.exist?(File.join(e[:outil], 'optimiser_scan.mjs')),
             moi: e[:moi], bats: e[:bats], bat: e[:bat],
             fichier: f ? { nom: File.basename(f), taille: File.size(f) } : nil,
-            limite: LIMITE_SCAN, phase: e[:phase], lien: e[:lien], niveaux: niveaux_modele
+            limite: LIMITE_SCAN, phase: e[:phase], lien: e[:lien], niveaux: niveaux_modele,
+            cible: e[:cible], type_bat: e[:type_bat], skp: e[:skp], skp_info: skp_modele
           }
         end
 
@@ -2271,6 +2274,13 @@ module CN
             env_optimiser if env_trop_lourd?
           when 'bat'
             @env[:bat] = v
+          when 'cible'
+            @env[:cible] = v == 'nouveau' ? 'nouveau' : 'existant'
+          when 'type_bat'
+            @env[:type_bat] = v == 'immeuble' ? 'immeuble' : 'maison'
+          when 'skp'
+            @env[:skp] = v ? true : false
+            Sketchup.write_default(PREFS, 'oc3_skp', @env[:skp])
           end
         end
 
@@ -2395,15 +2405,50 @@ module CN
           end
         end
 
-        def env_corps(f, bnd)
+        def env_corps(f, bnd, nature, type_fichier, nom_part)
           nom = File.basename(f).dup.force_encoding('BINARY')
+          nom_part = nom_part.encode('ASCII', invalid: :replace, undef: :replace, replace: '_')
           corps = ''.b
-          corps << "--#{bnd}\r\nContent-Disposition: form-data; name=\"nature\"\r\n\r\nscan\r\n".b
+          corps << "--#{bnd}\r\nContent-Disposition: form-data; name=\"nature\"\r\n\r\n#{nature}\r\n".b
           corps << "--#{bnd}\r\nContent-Disposition: form-data; name=\"nom\"\r\n\r\n".b << nom << "\r\n".b
-          corps << "--#{bnd}\r\nContent-Disposition: form-data; name=\"fichier\"; filename=\"scan.glb\"\r\n".b
-          corps << "Content-Type: model/gltf-binary\r\n\r\n".b
+          corps << "--#{bnd}\r\nContent-Disposition: form-data; name=\"fichier\"; filename=\"#{nom_part}\"\r\n".b
+          corps << "Content-Type: #{type_fichier}\r\n\r\n".b
           corps << File.binread(f) << "\r\n--#{bnd}--\r\n".b
           corps
+        end
+
+        # envoie un fichier au site (Sketchup::Http, secours Net::HTTP), puis appelle le bloc avec la réponse
+        def env_televerser(f, nature, type_fichier, nom_part, &suite)
+          bnd = "----OC3#{rand(10**12)}"
+          corps = env_corps(f, bnd, nature, type_fichier, nom_part)
+          type = "multipart/form-data; boundary=#{bnd}"
+          env_http('POST', '/fichiers', corps, type) do |code, d|
+            if code == 201 && d['src']
+              suite.call(d)
+            else
+              # secours : envoi par Net::HTTP si la pile réseau de SketchUp a refusé ou abîmé le fichier
+              code2, d2 = env_envoi_net_http(corps, type)
+              if code2 == 201 && d2['src']
+                suite.call(d2)
+              else
+                @env[:phase] = 'idle'
+                @status = "Envoi refusé (#{code2.zero? ? code : code2}) : #{d2['erreur'] || d['erreur'] || 'erreur inconnue'}"
+              end
+            end
+          end
+        end
+
+        # fichier SketchUp du modèle ouvert, joint aux documents du logement
+        def skp_modele
+          m = Sketchup.active_model
+          chemin = m.path.to_s
+          return { ok: false, texte: 'Modèle jamais enregistré : l’enregistrer d’abord (Ctrl+S).' } if chemin.empty? || !File.exist?(chemin)
+          t = File.size(chemin)
+          nom = File.basename(chemin)
+          if t > LIMITE_SCAN
+            return { ok: false, taille: t, texte: "#{nom} : #{mo(t)}, au-delà de 24 Mo (limite du stockage gratuit du site)." }
+          end
+          { ok: true, taille: t, texte: "#{nom} · #{mo(t)}#{m.modified? ? ' · modifications non enregistrées : Ctrl+S avant l’envoi' : ''}" }
         end
 
         def env_envoyer
@@ -2411,23 +2456,20 @@ module CN
           return @status = "Coller la clé d'accès et tester la connexion." unless @env[:moi]
           return @status = "Exporter ou choisir d'abord le fichier GLB." unless f && File.exist?(f)
           return @status = "Fichier trop lourd (#{mo(File.size(f))}) : 24 Mo au plus." if File.size(f) > LIMITE_SCAN
-          bnd = "----OC3#{rand(10**12)}"
-          corps = env_corps(f, bnd)
-          type = "multipart/form-data; boundary=#{bnd}"
+          if @env[:skp]
+            sk = skp_modele
+            return @status = "Fichier SketchUp non joint : #{sk[:texte]} Décocher « Joindre le fichier SketchUp » pour envoyer le scan seul." unless sk[:ok]
+          end
           @env[:phase] = 'envoi'
-          @status = "Envoi de #{mo(File.size(f))} au site…"
-          env_http('POST', '/fichiers', corps, type) do |code, d|
-            if code == 201 && d['src']
-              env_apres_envoi(d)
+          @status = "Envoi du scan (#{mo(File.size(f))})…"
+          env_televerser(f, 'scan', 'model/gltf-binary', 'scan.glb') do |d|
+            if @env[:skp]
+              chemin = Sketchup.active_model.path.to_s
+              @status = "Envoi du fichier SketchUp (#{mo(File.size(chemin))})…"
+              push_state
+              env_televerser(chemin, 'document', 'application/octet-stream', File.basename(chemin)) { |doc| env_apres_envoi(d, doc) }
             else
-              # secours : envoi par Net::HTTP si la pile réseau de SketchUp a refusé ou abîmé le fichier
-              code2, d2 = env_envoi_net_http(corps, type)
-              if code2 == 201 && d2['src']
-                env_apres_envoi(d2)
-              else
-                @env[:phase] = 'idle'
-                @status = "Envoi refusé (#{code2.zero? ? code : code2}) : #{d2['erreur'] || d['erreur'] || 'erreur inconnue'}"
-              end
+              env_apres_envoi(d, nil)
             end
           end
         end
@@ -2448,14 +2490,26 @@ module CN
           [0, { 'erreur' => e.message }]
         end
 
-        def env_apres_envoi(d)
+        def env_apres_envoi(d, doc)
           niv = niveaux_modele
           q = { 'scan' => d['src'], 'nom' => File.basename(@env[:fichier]), 'taille' => d['taille'],
                 'etage' => niv[:etage], 'niveaux' => niv[:niveaux] }
-          q['b'] = @env[:bat] unless @env[:bat].to_s.empty?
+          if doc
+            q['doc'] = doc['src']
+            q['docnom'] = doc['nom']
+            q['doctaille'] = doc['taille']
+          end
           @env[:phase] = 'idle'
-          @env[:lien] = "#{@env[:url]}/#/l/nouveau?#{URI.encode_www_form(q)}"
-          @status = 'Scan envoyé : le formulaire du logement s’ouvre dans le navigateur.'
+          if @env[:cible] == 'nouveau'
+            # nouveau bâtiment (maison, immeuble) : formulaire du bâtiment, puis celui du logement
+            q['type'] = @env[:type_bat]
+            @env[:lien] = "#{@env[:url]}/#/b/nouveau?#{URI.encode_www_form(q)}"
+            @status = 'Envoyé : saisir le bâtiment dans le navigateur, le formulaire du logement suit.'
+          else
+            q['b'] = @env[:bat] unless @env[:bat].to_s.empty?
+            @env[:lien] = "#{@env[:url]}/#/l/nouveau?#{URI.encode_www_form(q)}"
+            @status = 'Envoyé : le formulaire du logement s’ouvre dans le navigateur.'
+          end
           UI.openURL(@env[:lien])
         end
       end
@@ -2749,7 +2803,10 @@ module CN
           </section>
           <section>
             <div class="lbl">Logement</div>
-            <label class="col">Bâtiment<select class="txt" id="envBat" data-change="env_set" data-a='{"k":"bat"}'></select></label>
+            <div id="envCible"></div>
+            <label class="col" id="envBatBox">Bâtiment<select class="txt" id="envBat" data-change="env_set" data-a='{"k":"bat"}'></select></label>
+            <label class="col" id="envTypeBox">Type de bâtiment<select class="txt" id="envType" data-change="env_set" data-a='{"k":"type_bat"}'><option value="maison">Maison</option><option value="immeuble">Immeuble</option></select></label>
+            <div class="meta" id="envCibleNote"></div>
             <div class="meta" id="envNiv"></div>
           </section>
           <section>
@@ -2761,6 +2818,10 @@ module CN
               <div class="row between"><span class="meta">Coller le chemin puis Entrée. Node.js requis sur ce PC.</span><span id="envOutilEtat"></span></div>
               <div class="meta">Au-delà de 24 Mo, le scan est allégé avec optimiser_scan.mjs (fichier « _web.glb » créé à côté).</div>
             </details>
+          </section>
+          <section>
+            <div class="lbl">Documents</div>
+            <label class="opt"><span class="ot"><b>Joindre le fichier SketchUp (.skp)</b><span class="meta" id="envSkpInfo"></span></span><input type="checkbox" id="envSkp" data-change="env_set" data-a='{"k":"skp"}'></label>
           </section>
         </div>
       </main>
@@ -3058,6 +3119,14 @@ module CN
         var o = '<option value="">' + (e.bats ? 'Choisir ensuite dans le formulaire du site' : (e.moi ? 'Chargement des bâtiments…' : 'Tester d’abord la connexion')) + '</option>';
         if (e.bats) o += e.bats.map(function(b){ return '<option value="' + esc(b.id) + '"' + (b.id === e.bat ? ' selected' : '') + '>' + esc(b.nom) + '</option>'; }).join('');
         $('envBat').innerHTML = o;
+        var neuf = e.cible === 'nouveau';
+        $('envCible').innerHTML = seg('env_set', {k: 'cible'}, [['existant', 'Bâtiment existant'], ['nouveau', 'Nouveau bâtiment']], e.cible);
+        $('envBatBox').style.display = neuf ? 'none' : '';
+        $('envTypeBox').style.display = neuf ? '' : 'none';
+        if (actif !== $('envType')) $('envType').value = e.type_bat;
+        $('envCibleNote').textContent = neuf ? 'Maison ou immeuble pas encore sur le site : son adresse se saisit dans le navigateur, puis le formulaire du logement s’ouvre.' : '';
+        $('envSkp').checked = !!e.skp;
+        $('envSkpInfo').textContent = e.skp_info.texte + (e.skp ? '' : ' · ajouté aux documents du logement si coché');
         $('envNiv').textContent = 'Niveaux des blocs : ' + e.niveaux.texte;
         var f = e.fichier, h;
         if (e.phase === 'export') h = '<div class="live"><span class="spin"></span>Export GLB en cours…</div>';
@@ -3091,7 +3160,7 @@ module CN
           f.push(B('adj_cancel', 'Annuler', '', !S.adj.session));
           f.push(B('adj_validate', 'Valider la position', 'primary', !S.adj.session));
         } else if (TAB === 'envoyer') {
-          var e = S.env, pret = e.moi && e.fichier && e.fichier.taille <= e.limite && e.phase === 'idle';
+          var e = S.env, pret = e.moi && e.fichier && e.fichier.taille <= e.limite && e.phase === 'idle' && (!e.skp || e.skp_info.ok);
           f.push(B('env_send', e.phase === 'envoi' ? 'Envoi…' : 'Envoyer au site', 'primary', !pret));
         } else {
           f.push(B('report', 'Rapport'));

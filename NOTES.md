@@ -269,7 +269,7 @@ garde sa propre adresse, et ceux d'avant les comptes contiennent encore les scan
 - Fichiers : 24 Mo au plus chacun, 1 Go au total, 1 000 envois par jour (offre gratuite Workers KV) : optimiser les
   scans avant envoi ; passer à R2 si ces limites gênent.
 
-## Envoi depuis SketchUp (extension Assemblage scans 2.1)
+## Envoi depuis SketchUp (extension Assemblage scans 2.2)
 
 Ajouté le 18/11/2026 à la demande de Corentin (le cahier des charges interdisait de toucher l'extension en phase 1
 seulement). Nouvel onglet **5 · Envoyer** dans `assemblage_scans.rb` (copie installée dans
@@ -278,11 +278,16 @@ seulement). Nouvel onglet **5 · Envoyer** dans `assemblage_scans.rb` (copie ins
 1. **Clé d'accès** : site → Mon compte → Clés d'accès → Créer une clé, la coller dans l'onglet (gardée dans les
    préférences de SketchUp, jamais réaffichée). « Tester la connexion » vérifie le compte (entreprise, propriétaire
    ou admin) et charge la liste des bâtiments où il peut ajouter un logement.
-2. **Bâtiment** (facultatif : sinon choisi dans le formulaire du site) ; **niveaux** déduits des blocs (RDC, R+1…).
+2. **Bâtiment existant** (choisi dans la liste, ou plus tard dans le formulaire du site) ou **Nouveau bâtiment**
+   (maison ou immeuble) : le site ouvre alors le formulaire du bâtiment (adresse, point ; type et nombre de niveaux
+   repris), puis enchaîne sur celui du logement. **Niveaux** déduits des blocs (RDC, R+1…).
 3. **Scan** : « Exporter le modèle » (export GLB natif de SketchUp 2026, exportateur SimLab intégré) ou « Choisir un
    fichier… ». Au-delà de 24 Mo : allègement automatique avec `tools/optimiser_scan.mjs` si le dossier « tools » du
    projet est indiqué (Node.js requis), sinon message.
-4. **Envoyer au site** : `POST /api/fichiers` (multipart, `Authorization: Bearer oc3_…`) par la pile réseau de
+4. **Joindre le fichier SketchUp** (case à cocher, mémorisée) : le .skp du modèle ouvert part aussi et s'ajoute aux
+   **documents** du logement (« Modèle SketchUp », téléchargé avec son nom). Limite : 24 Mo, celle du stockage gratuit
+   KV ; un .skp de scans assemblés dépasse souvent cette taille : il faudrait alors activer R2 (10 Go gratuits).
+5. **Envoyer au site** : `POST /api/fichiers` (multipart, `Authorization: Bearer oc3_…`) par la pile réseau de
    SketchUp (`Sketchup::Http`), secours `Net::HTTP`. Le serveur vérifie que le GLB est arrivé entier (en-tête
    `glTF`, longueur). Puis le navigateur s'ouvre sur `#/l/nouveau?scan=f:<id>&nom=…&etage=…&niveaux=…&b=…` :
    formulaire prérempli ; les aperçus fixes (ensemble + une coupe par niveau) sont calculés à l'enregistrement.

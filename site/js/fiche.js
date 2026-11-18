@@ -200,7 +200,7 @@ export function ficheLogement(el, l, b, ctx, { scan: scanDirect = false } = {}) 
 
       ${dl.complet ? `<section>
         <div class="sh">Documents</div>
-        ${docs.length ? `<div class="docs">${docs.map((d, i) => `<a class="doc" href="#" data-doc="${i}">${icon('file', 18)}<span class="grow"><b>${esc(d.titre)}</b><span class="meta">${esc([d.type?.toUpperCase(), fmtDate(d.date)].filter(Boolean).join(' · '))}</span></span>${icon('ext', 15)}</a>`).join('')}</div>` : '<div class="empty">Aucun document</div>'}
+        ${docs.length ? `<div class="docs">${docs.map((d, i) => `<a class="doc" href="#" data-doc="${i}">${icon('file', 18)}<span class="grow"><b>${esc(d.titre)}</b><span class="meta">${esc([d.type?.toUpperCase(), fmtTaille(d.taille), fmtDate(d.date)].filter(Boolean).join(' · '))}</span></span>${icon(/^(pdf|svg|png|jpe?g|webp|gif|txt)$/i.test(d.type || '') ? 'ext' : 'download', 15)}</a>`).join('')}</div>` : '<div class="empty">Aucun document</div>'}
       </section>
 
       <section>
@@ -230,8 +230,11 @@ export function ficheLogement(el, l, b, ctx, { scan: scanDirect = false } = {}) 
   el.querySelector('[data-a="exporter"]')?.addEventListener('click', () => ctx.exporter({ t: 'l', id: l.id, titre: `${titreLogement(l, b)} · ${nomBatiment(b)}` }));
   el.querySelectorAll('[data-doc]').forEach((a) => a.addEventListener('click', async (e) => {
     e.preventDefault();
-    const u = await ctx.store.fileUrl(docs[+a.dataset.doc].src);
-    if (u) window.open(u, '_blank', 'noopener');
+    const doc = docs[+a.dataset.doc];
+    const u = await ctx.store.fileUrl(doc.src);
+    // un fichier qui ne s'affiche pas dans le navigateur (SketchUp .skp, Word…) est téléchargé avec son nom
+    const telecharger = !/^(pdf|svg|png|jpe?g|webp|gif|txt)$/i.test(doc.type || '');
+    if (u) window.open(telecharger ? `${u}?telecharger=1` : u, '_blank', 'noopener');
   }));
   const btnScan = el.querySelector('[data-a="scan"]');
   const ouvrir = async () => {
