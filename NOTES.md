@@ -196,6 +196,10 @@ Le script pilote Chrome ou Edge déjà installés (playwright-core, aucun naviga
 - **Propriété** : une *organisation* (entreprise ou propriétaire, une ou plusieurs personnes) possède des bâtiments
   entiers et/ou des logements seuls (copropriété). Le propriétaire d'un bâtiment gère tous ses logements.
   L'admin attribue les biens dans les formulaires (« Propriétaire du bâtiment », « Propriétaire du logement »).
+- **Organisations** (Administration → Organisations) : création, modification (nom, type, SIRET), suppression
+  définitive avec transfert facultatif des biens à une autre organisation (sinon biens gérés par les admins) ; les
+  membres entreprise / propriétaire redeviennent utilisateurs. Un **admin peut aussi appartenir à une organisation**
+  (Comptes → colonne Organisation) : « Mes biens » montre alors ses biens, avec une bascule « Tous les biens ».
 - **Demande de rôle** : Mon compte → « Compte entreprise / propriétaire » (nom, SIRET, message) → Administration →
   Demandes → Accepter (nouvelle organisation ou rattachement à une existante). La personne se reconnecte.
 - **Équipe** : un membre d'une organisation crée un lien d'invitation (Mon compte → Équipe) pour un collègue.

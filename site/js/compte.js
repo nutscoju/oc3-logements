@@ -325,17 +325,22 @@ export function pageMesBiens(el, ctx) {
   const moi = ctx.store.moi;
   if (!moi || !['pro', 'admin'].includes(moi.role)) { ctx.aller(moi ? '#/compte' : '#/connexion?retour=%23%2Fmes-biens'); return; }
   const s = ctx.store;
-  const mesL = s.logements.filter((l) => l._droits?.complet);
-  const idsB = new Set([...s.batiments.filter((b) => b._droits?.complet).map((b) => b.id), ...mesL.map((l) => l.batimentId)]);
+  // un admin voit tous les biens ; s'il est rattaché à une organisation, « Mes biens » montre d'abord les siens
+  const orgAdmin = moi.role === 'admin' && moi.organisation ? moi.organisation.id : null;
+  const tout = moi.role === 'admin' && (!orgAdmin || location.hash.includes('tout=1'));
+  const aMoi = (x) => !orgAdmin || tout || x.organisationId === orgAdmin;
+  const mesL = s.logements.filter((l) => l._droits?.complet && aMoi(l));
+  const idsB = new Set([...s.batiments.filter((b) => b._droits?.complet && aMoi(b)).map((b) => b.id), ...mesL.map((l) => l.batimentId)]);
   const bats = s.batiments.filter((b) => idsB.has(b.id)).sort((a, b) => cmp(nomBatiment(a), nomBatiment(b)));
   const nPub = mesL.filter((l) => l.publie).length, nDispo = mesL.filter((l) => l.occupation === 'disponible').length;
   const nVisibles = mesL.filter((l) => l.publie && l.occupation === 'disponible').length;
-  el.innerHTML = `${tete(moi.role === 'admin' ? 'Tous les biens' : 'Mes biens', `${bats.length} bâtiment${bats.length > 1 ? 's' : ''} · ${mesL.length} logement${mesL.length > 1 ? 's' : ''} · ${nPub} publié${nPub > 1 ? 's' : ''}, ${mesL.length - nPub} brouillon${mesL.length - nPub > 1 ? 's' : ''} · ${nDispo} disponible${nDispo > 1 ? 's' : ''}`, moi.organisation?.nom || 'Gestion')}
+  el.innerHTML = `${tete(tout ? 'Tous les biens' : 'Mes biens', `${bats.length} bâtiment${bats.length > 1 ? 's' : ''} · ${mesL.length} logement${mesL.length > 1 ? 's' : ''} · ${nPub} publié${nPub > 1 ? 's' : ''}, ${mesL.length - nPub} brouillon${mesL.length - nPub > 1 ? 's' : ''} · ${nDispo} disponible${nDispo > 1 ? 's' : ''}`, moi.organisation?.nom || 'Gestion')}
     <div class="ph-body">
       <div class="row wrap">
         <a class="btn primary sm" href="#/b/nouveau">${icon('plus', 14, 2.2)}<span>Nouveau bâtiment</span></a>
         <a class="btn sm" href="#/l/nouveau">${icon('plus', 14, 2.2)}<span>Nouveau logement</span></a>
         <span class="meta small grow">${nVisibles} logement${nVisibles > 1 ? 's' : ''} visible${nVisibles > 1 ? 's' : ''} du public (publié et disponible).</span>
+        ${orgAdmin ? `<span class="seg-mini"><a class="${tout ? '' : 'on'}" href="#/mes-biens">${esc(moi.organisation.nom)}</a><a class="${tout ? 'on' : ''}" href="#/mes-biens?tout=1">Tous les biens</a></span>` : ''}
       </div>
       ${bats.length ? bats.map((b) => {
         const ls = mesL.filter((l) => l.batimentId === b.id).sort((x, y) => (y.etage || 0) - (x.etage || 0) || cmp(x.porte, y.porte));

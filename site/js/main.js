@@ -375,7 +375,11 @@ function brancherEntete() {
       { label: 'Mon compte', desc: m.email, icon: 'user', action: () => ctx.aller('#/compte') },
       { label: 'Mes favoris', desc: `${m.favoris.length} logement${m.favoris.length > 1 ? 's' : ''}`, icon: 'star', action: () => ctx.aller('#/favoris') },
       ...(m.role === 'pro' ? [{ label: 'Mes biens', desc: m.organisation?.nom || 'Bâtiments et logements', icon: 'building', action: () => ctx.aller('#/mes-biens') }] : []),
-      ...(m.role === 'admin' ? [{ label: 'Administration', desc: 'Comptes, demandes, journal', icon: 'shield', action: () => ctx.aller('#/admin') }, { label: 'Tous les biens', desc: 'Brouillons, publication, corbeille', icon: 'building', action: () => ctx.aller('#/mes-biens') }] : []),
+      ...(m.role === 'admin' ? [
+        { label: 'Administration', desc: 'Comptes, organisations, demandes, journal', icon: 'shield', action: () => ctx.aller('#/admin') },
+        ...(m.organisation ? [{ label: 'Mes biens', desc: m.organisation.nom, icon: 'building', action: () => ctx.aller('#/mes-biens') }] : []),
+        { label: 'Tous les biens', desc: 'Brouillons, publication, corbeille', icon: 'building', action: () => ctx.aller(m.organisation ? '#/mes-biens?tout=1' : '#/mes-biens') },
+      ] : []),
       '-',
       { label: 'Se déconnecter', icon: 'logout', action: () => ctx.deconnexion() },
     ]);

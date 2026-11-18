@@ -817,3 +817,8 @@ a.bien-l:hover { background: var(--soft); }
 }
 .v3d-bar.attente .row > * { opacity: .45; pointer-events: none; }
 .tbl.adm th { padding: 9px 12px; text-align: left; font-weight: 600; }
+.seg-mini a { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--fg); font-size: 12.5px; }
+.seg-mini a.on { border-color: var(--acc); background: var(--sel); color: var(--acc); font-weight: 600; }
+.dlg-org { display: flex; flex-direction: column; gap: 12px; max-width: 520px; }
+.dlg-org ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.btn.danger { background: var(--bad); border-color: var(--bad); color: #fff; }

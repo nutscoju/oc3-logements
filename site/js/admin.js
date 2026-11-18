@@ -47,7 +47,7 @@ async function comptes(box, ctx, refaire) {
       return `<tr data-u="${esc(u.id)}" class="${u.desactive ? 'off' : ''}">
         <td data-label="Compte"><b>${esc(u.nom || '—')}</b><div class="meta small">${esc(u.email)}${u.super_admin ? ' · admin d’origine' : ''}${u.totp_actif ? ' · 2FA' : ''}${u.desactive ? ' · désactivé' : ''}</div></td>
         <td data-label="Rôle"><select data-k="role"${verrou || u.super_admin ? ' disabled' : ''} aria-label="Rôle">${[['utilisateur', 'Utilisateur'], ['pro', 'Entreprise / propriétaire'], ['admin', 'Admin']].map(([v, t]) => `<option value="${v}"${u.role === v ? ' selected' : ''}${v === 'admin' && !moi.superAdmin && u.role !== 'admin' ? ' disabled' : ''}>${t}</option>`).join('')}</select></td>
-        <td data-label="Organisation"><select data-k="org"${verrou || u.role !== 'pro' ? ' disabled' : ''} aria-label="Organisation"><option value="">—</option>${orgs.map((o) => `<option value="${esc(o.id)}"${o.id === u.organisation_id ? ' selected' : ''}>${esc(o.nom)}</option>`).join('')}</select></td>
+        <td data-label="Organisation"><select data-k="org"${verrou || u.role === 'utilisateur' ? ' disabled' : ''} aria-label="Organisation"><option value="">${u.role === 'admin' ? 'Aucune' : '—'}</option>${orgs.map((o) => `<option value="${esc(o.id)}"${o.id === u.organisation_id ? ' selected' : ''}>${esc(o.nom)}</option>`).join('')}</select></td>
         <td data-label="Dernière connexion" class="meta">${esc(dateHeure(u.connecte_le))}</td>
         <td class="act">${verrou ? '' : `<button type="button" class="link" data-a="mdp">Lien mot de passe</button>${u.super_admin ? '' : `<button type="button" class="link${u.desactive ? '' : ' danger'}" data-a="activer">${u.desactive ? 'Réactiver' : 'Désactiver'}</button>`}`}</td>
       </tr>`;
@@ -69,7 +69,10 @@ async function comptes(box, ctx, refaire) {
       if (role.value === 'pro') { org.disabled = false; if (!org.value) { toast('Choisir l’organisation du compte', 'err'); org.focus(); return; } }
       patch({ role: role.value, organisationId: role.value === 'pro' ? org.value : null });
     });
-    org.addEventListener('change', () => { if (org.value) patch({ role: 'pro', organisationId: org.value }); });
+    org.addEventListener('change', () => {
+      if (role.value === 'pro' && !org.value) { toast('Un compte entreprise / propriétaire doit garder une organisation', 'err'); refaire(); return; }
+      patch({ organisationId: org.value || null });
+    });
     tr.querySelector('[data-a="mdp"]')?.addEventListener('click', async () => {
       try {
         const l = await api('POST', '/admin/liens', { type: 'reinitialisation', utilisateurId: id });
@@ -111,7 +114,15 @@ async function demandes(box, ctx, refaire) {
 async function organisations(box, ctx, refaire) {
   const r = await api('GET', '/admin/utilisateurs');
   const s = ctx.store;
-  const nbBiens = (id) => s.batiments.filter((b) => b.organisationId === id).length + s.logements.filter((l) => l.organisationLogement === id).length;
+  const orgs = r.organisations.slice().sort((a, b) => cmp(a.nom, b.nom));
+  const biens = (id) => ({ b: s.batiments.filter((b) => b.organisationId === id).length, l: s.logements.filter((l) => l.organisationLogement === id).length });
+  const membres = (id) => r.utilisateurs.filter((u) => u.organisation_id === id);
+  const ligne = (o) => {
+    const n = biens(o.id);
+    return `<tr data-o="${esc(o.id)}"><td data-label="Organisation"><b>${esc(o.nom)}</b>${o.siret ? `<div class="meta small">SIRET ${esc(o.siret)}</div>` : ''}</td><td data-label="Type">${esc(TYPE_ORG[o.type])}</td>
+      <td data-label="Membres">${o.membres}</td><td data-label="Biens">${n.b} bât. · ${n.l} log.</td>
+      <td class="act"><button type="button" class="link" data-a="modifier">Modifier</button><button type="button" class="link" data-a="membre">Lien d’invitation</button><button type="button" class="link danger" data-a="supprimer">Supprimer</button></td></tr>`;
+  };
   box.innerHTML = `<form class="row wrap org-f" data-f="org">
       <label class="fsel grow"><span>Nom</span><input type="text" id="oNom" maxlength="120" required placeholder="SCI, bailleur, agence…"></label>
       <label class="fsel"><span>Type</span><select id="oType"><option value="entreprise">Entreprise</option><option value="proprietaire">Propriétaire</option></select></label>
@@ -119,18 +130,71 @@ async function organisations(box, ctx, refaire) {
       <button type="submit" class="btn primary sm">Créer</button></form>
     <div data-lien></div>
     <div class="tablewrap"><table class="tbl adm"><thead><tr><th>Organisation</th><th>Type</th><th>Membres</th><th>Biens</th><th></th></tr></thead><tbody>
-    ${r.organisations.slice().sort((a, b) => cmp(a.nom, b.nom)).map((o) => `<tr><td data-label="Organisation"><b>${esc(o.nom)}</b>${o.siret ? `<div class="meta small">SIRET ${esc(o.siret)}</div>` : ''}</td><td data-label="Type">${esc(TYPE_ORG[o.type])}</td><td data-label="Membres">${o.membres}</td><td data-label="Biens">${nbBiens(o.id)}</td>
-      <td class="act"><button type="button" class="link" data-membre="${esc(o.id)}">Lien d’invitation</button></td></tr>`).join('')}</tbody></table></div>`;
+    ${orgs.map(ligne).join('') || '<tr><td colspan="5" class="meta">Aucune organisation.</td></tr>'}</tbody></table></div>
+    <p class="meta small">Pour rattacher un compte (y compris le vôtre) à une organisation : onglet Comptes, colonne Organisation.</p>`;
   box.querySelector('[data-f="org"]').addEventListener('submit', async (e) => {
     e.preventDefault();
     try { await api('POST', '/admin/organisations', { nom: box.querySelector('#oNom').value, type: box.querySelector('#oType').value, siret: box.querySelector('#oSiret').value }); await s.recharger(); toast('Organisation créée', 'ok'); refaire(); } catch (ex) { toast(ex.message, 'err'); }
   });
-  box.querySelectorAll('[data-membre]').forEach((b) => b.addEventListener('click', async () => {
+  box.querySelectorAll('tr[data-o]').forEach((tr) => {
+    const o = orgs.find((x) => x.id === tr.dataset.o);
+    tr.querySelector('[data-a="membre"]').addEventListener('click', async () => {
+      try {
+        const l = await api('POST', '/admin/liens', { type: 'membre', organisationId: o.id });
+        box.querySelector('[data-lien]').innerHTML = boiteLien(l.url, l.expire, `Lien de création d’un compte membre de « ${o.nom} » : le transmettre à la personne.`);
+      } catch (ex) { toast(ex.message, 'err'); }
+    });
+    // modification sur place
+    tr.querySelector('[data-a="modifier"]').addEventListener('click', () => {
+      tr.innerHTML = `<td colspan="5"><form class="row wrap org-f" data-f="modif">
+        <label class="fsel grow"><span>Nom</span><input type="text" name="nom" maxlength="120" required value="${esc(o.nom)}"></label>
+        <label class="fsel"><span>Type</span><select name="type"><option value="entreprise"${o.type === 'entreprise' ? ' selected' : ''}>Entreprise</option><option value="proprietaire"${o.type === 'proprietaire' ? ' selected' : ''}>Propriétaire</option></select></label>
+        <label class="fsel"><span>SIRET</span><input type="text" name="siret" maxlength="20" value="${esc(o.siret || '')}"></label>
+        <button type="button" class="btn sm" data-a="annuler">Annuler</button><button type="submit" class="btn primary sm">Enregistrer</button></form></td>`;
+      tr.querySelector('[name="nom"]').focus();
+      tr.querySelector('[data-a="annuler"]').addEventListener('click', refaire);
+      tr.querySelector('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.target);
+        try { await api('PATCH', `/admin/organisations/${encodeURIComponent(o.id)}`, { nom: f.get('nom'), type: f.get('type'), siret: f.get('siret') }); await s.recharger(); toast('Organisation modifiée', 'ok'); refaire(); } catch (ex) { toast(ex.message, 'err'); }
+      });
+    });
+    tr.querySelector('[data-a="supprimer"]').addEventListener('click', () => supprimerOrganisation(o, orgs, biens(o.id), membres(o.id), ctx, refaire));
+  });
+}
+
+/** Fenêtre de suppression définitive : ce qui change pour les biens et les membres, transfert facultatif des biens. */
+function supprimerOrganisation(o, orgs, n, membres, ctx, refaire) {
+  const autres = orgs.filter((x) => x.id !== o.id);
+  const d = document.createElement('dialog');
+  d.className = 'modal';
+  d.innerHTML = `<form method="dialog" class="dlg-org">
+    <h3>Supprimer « ${esc(o.nom)} » définitivement</h3>
+    <ul class="meta">
+      <li><b>${n.b}</b> bâtiment${n.b > 1 ? 's' : ''} et <b>${n.l}</b> logement${n.l > 1 ? 's' : ''} rattaché${n.b + n.l > 1 ? 's' : ''} directement.</li>
+      <li><b>${membres.length}</b> membre${membres.length > 1 ? 's' : ''}${membres.length ? ` (${esc(membres.map((m) => m.email).join(', '))})` : ''} : les comptes entreprise / propriétaire redeviennent des comptes utilisateur ; un admin garde son rôle.</li>
+      <li>Les liens d’invitation encore valides de cette organisation sont annulés.</li>
+    </ul>
+    <label class="f"><span class="lbl">Transférer ses biens à</span><select name="transfert"><option value="">Personne : biens gérés par les admins</option>${autres.map((x) => `<option value="${esc(x.id)}">${esc(x.nom)} (${esc(TYPE_ORG[x.type])})</option>`).join('')}</select></label>
+    <p class="meta small">Impossible à annuler. Les bâtiments et logements eux-mêmes ne sont pas supprimés.</p>
+    <div class="row end"><button type="button" class="btn" value="non" data-a="non">Annuler</button><button type="submit" class="btn danger" value="oui">Supprimer définitivement</button></div>
+  </form>`;
+  document.body.appendChild(d);
+  const fermer = () => { if (d.open) d.close(); d.remove(); };
+  d.querySelector('[data-a="non"]').addEventListener('click', fermer);
+  d.addEventListener('cancel', fermer);
+  d.querySelector('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const t = d.querySelector('[name="transfert"]').value;
     try {
-      const l = await api('POST', '/admin/liens', { type: 'membre', organisationId: b.dataset.membre });
-      box.querySelector('[data-lien]').innerHTML = boiteLien(l.url, l.expire, 'Lien de création d’un compte membre de cette organisation : le transmettre à la personne.');
+      await api('DELETE', `/admin/organisations/${encodeURIComponent(o.id)}${t ? `?transfert=${encodeURIComponent(t)}` : ''}`);
+      fermer();
+      await ctx.store.recharger();
+      toast('Organisation supprimée', 'ok');
+      refaire();
     } catch (ex) { toast(ex.message, 'err'); }
-  }));
+  });
+  d.showModal();
 }
 
 // ---------------------------------------------------------------- journal
@@ -139,7 +203,7 @@ const ACTIONS = {
   batiment_cree: 'Bâtiment créé', batiment_modifie: 'Bâtiment modifié', batiment_supprime: 'Bâtiment mis à la corbeille', batiment_restaure: 'Bâtiment restauré', batiment_efface: 'Bâtiment supprimé définitivement',
   logement_cree: 'Logement créé', logement_modifie: 'Logement modifié', logement_supprime: 'Logement mis à la corbeille', logement_restaure: 'Logement restauré', logement_efface: 'Logement supprimé définitivement',
   fichier_ajoute: 'Fichier envoyé', demande_role: 'Demande de rôle', demande_acceptee: 'Demande acceptée', demande_refusee: 'Demande refusée', compte_modifie: 'Compte modifié',
-  organisation_creee: 'Organisation créée', membre_retire: 'Membre retiré', cle_creee: 'Clé d’accès créée', cle_revoquee: 'Clé d’accès révoquée', import_exemples: 'Import des exemples',
+  organisation_creee: 'Organisation créée', organisation_modifiee: 'Organisation modifiée', organisation_supprimee: 'Organisation supprimée', membre_retire: 'Membre retiré', cle_creee: 'Clé d’accès créée', cle_revoquee: 'Clé d’accès révoquée', import_exemples: 'Import des exemples',
   lien_admin_cree: 'Invitation admin créée', lien_membre_cree: 'Invitation membre créée', lien_reinitialisation_cree: 'Lien mot de passe créé',
   lien_admin_utilise: 'Invitation admin utilisée', lien_membre_utilise: 'Invitation membre utilisée', lien_reinitialisation_utilise: 'Mot de passe réinitialisé',
 };

@@ -104,7 +104,7 @@ export function formBatiment(el, b, ctx, params = {}) {
         <section><div class="sh"><span>Accessibilité du bâtiment</span><span class="meta small">Commune à tous les logements</span></div><div class="ae" id="fAcces"></div></section>
         <section><div class="sh">Photos</div><div id="fPhotos"></div></section>
         <section><label class="f"><span class="lbl">Notes</span><textarea id="fNotes" rows="3" placeholder="Accès, gestionnaire, particularités…">${esc(d.notes)}</textarea></label></section>
-        ${choixProprietaire(ctx, 'fOrg', 'Propriétaire du bâtiment', b ? b.organisationId : '', 'Aucun (géré par les admins)')}
+        ${choixProprietaire(ctx, 'fOrg', 'Propriétaire du bâtiment', b ? b.organisationId : ctx.store.moi?.organisation?.id || '', 'Aucun (géré par les admins)')}
         <div class="err" id="fErr" hidden></div>
       </div>
       ${piedFormulaire(existe, existe ? 'Enregistrer' : 'Créer le bâtiment')}

@@ -654,7 +654,7 @@ route('PATCH', '/admin/utilisateurs/:id', async (c) => {
   }
   if ('organisationId' in b) org = await orgValide(c, b.organisationId);
   if (role === 'pro' && !org) erreur(400, 'Un compte entreprise / propriétaire doit être rattaché à une organisation.');
-  if (role !== 'pro') org = null;
+  if (role === 'utilisateur') org = null; // un admin peut aussi appartenir à une organisation (facultatif)
   if ('desactive' in b) { if (u.super_admin) erreur(403, 'L’admin d’origine ne peut pas être désactivé.'); desactive = b.desactive ? 1 : 0; }
   await c.db.prepare('UPDATE utilisateurs SET role = ?, organisation_id = ?, desactive = ? WHERE id = ?').bind(role, org, desactive, u.id).run();
   if (desactive || role !== u.role) await c.db.prepare('DELETE FROM sessions WHERE utilisateur_id = ?').bind(u.id).run();
@@ -685,6 +685,41 @@ route('POST', '/admin/organisations', async (c) => {
   await c.db.prepare('INSERT INTO organisations (id, nom, type, siret) VALUES (?, ?, ?, ?)').bind(id, texte(b.nom, 120), b.type, texte(b.siret, 20) || null).run();
   await journal(c, 'organisation_creee', 'organisation', id, texte(b.nom, 120));
   return json({ id }, 201);
+});
+route('PATCH', '/admin/organisations/:id', async (c) => {
+  exigerAdmin(c);
+  const o = await c.db.prepare('SELECT * FROM organisations WHERE id = ?').bind(c.params.id).first();
+  if (!o) erreur(404, 'Organisation introuvable.');
+  const b = await lireJson(c.req);
+  const nom = 'nom' in b ? texte(b.nom, 120) : o.nom;
+  const type = 'type' in b ? b.type : o.type;
+  const siret = 'siret' in b ? texte(b.siret, 20) || null : o.siret;
+  if (!nom) erreur(400, 'Nom obligatoire.');
+  if (!['entreprise', 'proprietaire'].includes(type)) erreur(400, 'Type inconnu.');
+  await c.db.prepare('UPDATE organisations SET nom = ?, type = ?, siret = ? WHERE id = ?').bind(nom, type, siret, o.id).run();
+  await journal(c, 'organisation_modifiee', 'organisation', o.id, o.nom !== nom ? `${o.nom} → ${nom}` : nom);
+  return json({ ok: true });
+});
+/** Suppression définitive : biens transférés à une autre organisation (ou sans propriétaire), membres repassés utilisateurs. */
+route('DELETE', '/admin/organisations/:id', async (c) => {
+  exigerAdmin(c);
+  const o = await c.db.prepare('SELECT * FROM organisations WHERE id = ?').bind(c.params.id).first();
+  if (!o) erreur(404, 'Organisation introuvable.');
+  const transfert = c.url.searchParams.get('transfert') || null;
+  if (transfert === o.id) erreur(400, 'Choisir une autre organisation pour le transfert.');
+  if (transfert) await orgValide(c, transfert);
+  const n = await c.db.prepare(`SELECT (SELECT count(*) FROM batiments WHERE organisation_id = ?1) b, (SELECT count(*) FROM logements WHERE organisation_id = ?1) l,
+    (SELECT count(*) FROM utilisateurs WHERE organisation_id = ?1) m`).bind(o.id).first();
+  await c.db.batch([
+    c.db.prepare('UPDATE batiments SET organisation_id = ? WHERE organisation_id = ?').bind(transfert, o.id),
+    c.db.prepare('UPDATE logements SET organisation_id = ? WHERE organisation_id = ?').bind(transfert, o.id),
+    c.db.prepare("DELETE FROM sessions WHERE utilisateur_id IN (SELECT id FROM utilisateurs WHERE organisation_id = ? AND role = 'pro')").bind(o.id),
+    c.db.prepare("UPDATE utilisateurs SET role = CASE WHEN role = 'pro' THEN 'utilisateur' ELSE role END, organisation_id = NULL WHERE organisation_id = ?").bind(o.id),
+    c.db.prepare('DELETE FROM liens WHERE organisation_id = ?').bind(o.id),
+    c.db.prepare('DELETE FROM organisations WHERE id = ?').bind(o.id),
+  ]);
+  await journal(c, 'organisation_supprimee', 'organisation', o.id, `${o.nom} · ${n.b} bâtiment(s) et ${n.l} logement(s) ${transfert ? `transférés à ${transfert}` : 'sans propriétaire'} · ${n.m} membre(s) détaché(s)`);
+  return json({ ok: true, ...n });
 });
 route('GET', '/admin/demandes', async (c) => {
   exigerAdmin(c);
