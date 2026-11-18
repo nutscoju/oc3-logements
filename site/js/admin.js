@@ -1,0 +1,161 @@
+// =============================================================================
+// Administration : comptes et rôles, demandes entreprise / propriétaire, organisations, journal, corbeille.
+// Seul l'admin d'origine nomme ou invite d'autres admins (le serveur le vérifie aussi).
+// =============================================================================
+import { api } from './api.js';
+import { esc, icon, toast, boutonAgrandir } from './ui.js';
+import { fmtDate, cmp } from './model.js';
+import { boiteLien, brancherCopie, rendreCorbeille } from './compte.js';
+
+const ONGLETS = [['comptes', 'Comptes'], ['demandes', 'Demandes'], ['organisations', 'Organisations'], ['journal', 'Journal'], ['corbeille', 'Corbeille']];
+const dateHeure = (d) => (d ? `${fmtDate(d)} ${String(d).slice(11, 16)}` : '—');
+const TYPE_ORG = { entreprise: 'Entreprise', proprietaire: 'Propriétaire' };
+
+export function pageAdmin(el, ctx, onglet = 'comptes') {
+  const moi = ctx.store.moi;
+  if (moi?.role !== 'admin') { ctx.aller(moi ? '' : '#/connexion?retour=%23%2Fadmin'); return; }
+  if (!ONGLETS.some(([k]) => k === onglet)) onglet = 'comptes';
+  el.innerHTML = `<div class="ph-head"><div class="crumbs"><nav aria-label="Fil d’Ariane"><span>Administration</span></nav>
+      <div class="ph-actions">${boutonAgrandir()}<button type="button" class="iconbtn ghost sm" data-a="fermer" title="Fermer" aria-label="Fermer">${icon('x', 17)}</button></div></div>
+      <h2>Administration</h2><div class="meta">${moi.superAdmin ? 'Admin d’origine : seul à pouvoir nommer ou inviter un admin.' : 'Admin'}</div>
+      <nav class="onglets" aria-label="Rubriques">${ONGLETS.map(([k, t]) => `<a href="#/admin/${k}" class="${k === onglet ? 'on' : ''}"${k === onglet ? ' aria-current="page"' : ''}>${t}<span class="n" data-n="${k}"></span></a>`).join('')}</nav></div>
+    <div class="ph-body admin" data-corps><div class="meta">Chargement…</div></div>`;
+  el.querySelector('[data-a="fermer"]').addEventListener('click', () => ctx.fermer());
+  const corps = el.querySelector('[data-corps]');
+  brancherCopie(corps);
+  const refaire = () => pageAdmin(el, ctx, onglet);
+  ({ comptes, demandes, organisations, journal, corbeille })[onglet](corps, ctx, refaire);
+  api('GET', '/admin/demandes').then((r) => {
+    const n = r.demandes.filter((d) => d.statut === 'en_attente').length;
+    const b = el.querySelector('[data-n="demandes"]');
+    if (b && n) b.textContent = n;
+  }).catch(() => {});
+}
+
+// ---------------------------------------------------------------- comptes
+async function comptes(box, ctx, refaire) {
+  const r = await api('GET', '/admin/utilisateurs');
+  const moi = ctx.store.moi;
+  const orgs = r.organisations.slice().sort((a, b) => cmp(a.nom, b.nom));
+  box.innerHTML = `<div class="row wrap">
+      ${moi.superAdmin ? `<button type="button" class="btn sm" data-a="inviter-admin">${icon('shield', 15)}<span>Inviter un admin</span></button>` : ''}
+      <span class="meta small grow">${r.utilisateurs.length} compte${r.utilisateurs.length > 1 ? 's' : ''}. Les changements de rôle prennent effet à la prochaine connexion de la personne.</span></div>
+    <div data-lien></div>
+    <div class="tablewrap"><table class="tbl adm"><thead><tr><th>Compte</th><th>Rôle</th><th>Organisation</th><th>Dernière connexion</th><th></th></tr></thead><tbody>
+    ${r.utilisateurs.map((u) => {
+      const verrou = (u.super_admin && u.id !== moi.id) || (u.role === 'admin' && !moi.superAdmin && u.id !== moi.id);
+      return `<tr data-u="${esc(u.id)}" class="${u.desactive ? 'off' : ''}">
+        <td data-label="Compte"><b>${esc(u.nom || '—')}</b><div class="meta small">${esc(u.email)}${u.super_admin ? ' · admin d’origine' : ''}${u.totp_actif ? ' · 2FA' : ''}${u.desactive ? ' · désactivé' : ''}</div></td>
+        <td data-label="Rôle"><select data-k="role"${verrou || u.super_admin ? ' disabled' : ''} aria-label="Rôle">${[['utilisateur', 'Utilisateur'], ['pro', 'Entreprise / propriétaire'], ['admin', 'Admin']].map(([v, t]) => `<option value="${v}"${u.role === v ? ' selected' : ''}${v === 'admin' && !moi.superAdmin && u.role !== 'admin' ? ' disabled' : ''}>${t}</option>`).join('')}</select></td>
+        <td data-label="Organisation"><select data-k="org"${verrou || u.role !== 'pro' ? ' disabled' : ''} aria-label="Organisation"><option value="">—</option>${orgs.map((o) => `<option value="${esc(o.id)}"${o.id === u.organisation_id ? ' selected' : ''}>${esc(o.nom)}</option>`).join('')}</select></td>
+        <td data-label="Dernière connexion" class="meta">${esc(dateHeure(u.connecte_le))}</td>
+        <td class="act">${verrou ? '' : `<button type="button" class="link" data-a="mdp">Lien mot de passe</button>${u.super_admin ? '' : `<button type="button" class="link${u.desactive ? '' : ' danger'}" data-a="activer">${u.desactive ? 'Réactiver' : 'Désactiver'}</button>`}`}</td>
+      </tr>`;
+    }).join('')}</tbody></table></div>`;
+  box.querySelector('[data-a="inviter-admin"]')?.addEventListener('click', async () => {
+    try {
+      const l = await api('POST', '/admin/liens', { type: 'admin' });
+      box.querySelector('[data-lien]').innerHTML = boiteLien(l.url, l.expire, 'Transmettre ce lien à la personne : il lui permet de créer un compte administrateur (double authentification obligatoire).');
+    } catch (ex) { toast(ex.message, 'err'); }
+  });
+  box.querySelectorAll('tr[data-u]').forEach((tr) => {
+    const id = tr.dataset.u;
+    const role = tr.querySelector('[data-k="role"]'), org = tr.querySelector('[data-k="org"]');
+    const patch = async (corps) => {
+      try { await api('PATCH', `/admin/utilisateurs/${encodeURIComponent(id)}`, corps); toast('Compte modifié', 'ok'); } catch (ex) { toast(ex.message, 'err'); }
+      refaire();
+    };
+    role.addEventListener('change', () => {
+      if (role.value === 'pro') { org.disabled = false; if (!org.value) { toast('Choisir l’organisation du compte', 'err'); org.focus(); return; } }
+      patch({ role: role.value, organisationId: role.value === 'pro' ? org.value : null });
+    });
+    org.addEventListener('change', () => { if (org.value) patch({ role: 'pro', organisationId: org.value }); });
+    tr.querySelector('[data-a="mdp"]')?.addEventListener('click', async () => {
+      try {
+        const l = await api('POST', '/admin/liens', { type: 'reinitialisation', utilisateurId: id });
+        box.querySelector('[data-lien]').innerHTML = boiteLien(l.url, l.expire, `Lien de nouveau mot de passe pour ${tr.querySelector('.meta').textContent.split(' · ')[0]} : le transmettre à la personne.`);
+        box.querySelector('[data-lien]').scrollIntoView({ block: 'nearest' });
+      } catch (ex) { toast(ex.message, 'err'); }
+    });
+    tr.querySelector('[data-a="activer"]')?.addEventListener('click', () => patch({ desactive: !tr.classList.contains('off') }));
+  });
+}
+
+// ---------------------------------------------------------------- demandes de rôle
+async function demandes(box, ctx, refaire) {
+  const [r, u] = await Promise.all([api('GET', '/admin/demandes'), api('GET', '/admin/utilisateurs')]);
+  const orgs = u.organisations.slice().sort((a, b) => cmp(a.nom, b.nom));
+  const enAttente = r.demandes.filter((d) => d.statut === 'en_attente'), traitees = r.demandes.filter((d) => d.statut !== 'en_attente');
+  box.innerHTML = `${enAttente.length ? enAttente.map((d) => `<div class="carte-d" data-d="${esc(d.id)}">
+      <div><b>${esc(d.nom)}</b> <span class="pub on">${esc(TYPE_ORG[d.type])}</span>${d.siret ? `<span class="meta small"> · SIRET ${esc(d.siret)}</span>` : ''}</div>
+      <div class="meta small">${esc(d.nom_compte || '')} · ${esc(d.email)} · le ${esc(dateHeure(d.cree_le))}</div>
+      ${d.message ? `<p class="msg">${esc(d.message)}</p>` : ''}
+      <div class="row wrap"><label class="fsel"><span>Rattacher à</span><select data-k="org"><option value="">Nouvelle organisation « ${esc(d.nom)} »</option>${orgs.map((o) => `<option value="${esc(o.id)}">${esc(o.nom)} (${esc(TYPE_ORG[o.type])})</option>`).join('')}</select></label>
+        <span class="grow"></span><button type="button" class="btn sm" data-a="refuser">Refuser</button><button type="button" class="btn primary sm" data-a="accepter">Accepter</button></div>
+    </div>`).join('') : '<div class="empty">Aucune demande en attente.</div>'}
+    ${traitees.length ? `<div class="sh">Déjà traitées</div><ul class="liste-l">${traitees.slice(0, 30).map((d) => `<li><span class="grow"><b>${esc(d.nom)}</b><span class="meta"> · ${esc(d.email)} · ${d.statut === 'acceptee' ? 'acceptée' : 'refusée'} le ${esc(fmtDate(d.traite_le))}</span></span></li>`).join('')}</ul>` : ''}
+    <p class="meta small">Après acceptation, attribuer les biens depuis le formulaire du bâtiment ou du logement (« Propriétaire »).</p>`;
+  box.querySelectorAll('[data-d]').forEach((c) => c.addEventListener('click', async (e) => {
+    const a = e.target.closest('[data-a]');
+    if (!a) return;
+    try {
+      await api('POST', `/admin/demandes/${encodeURIComponent(c.dataset.d)}`, { decision: a.dataset.a, organisationId: c.querySelector('[data-k="org"]').value || undefined });
+      toast(a.dataset.a === 'accepter' ? 'Demande acceptée' : 'Demande refusée', 'ok');
+      await ctx.store.recharger();
+      refaire();
+    } catch (ex) { toast(ex.message, 'err'); }
+  }));
+}
+
+// ---------------------------------------------------------------- organisations
+async function organisations(box, ctx, refaire) {
+  const r = await api('GET', '/admin/utilisateurs');
+  const s = ctx.store;
+  const nbBiens = (id) => s.batiments.filter((b) => b.organisationId === id).length + s.logements.filter((l) => l.organisationLogement === id).length;
+  box.innerHTML = `<form class="row wrap org-f" data-f="org">
+      <label class="fsel grow"><span>Nom</span><input type="text" id="oNom" maxlength="120" required placeholder="SCI, bailleur, agence…"></label>
+      <label class="fsel"><span>Type</span><select id="oType"><option value="entreprise">Entreprise</option><option value="proprietaire">Propriétaire</option></select></label>
+      <label class="fsel"><span>SIRET</span><input type="text" id="oSiret" maxlength="20"></label>
+      <button type="submit" class="btn primary sm">Créer</button></form>
+    <div data-lien></div>
+    <div class="tablewrap"><table class="tbl adm"><thead><tr><th>Organisation</th><th>Type</th><th>Membres</th><th>Biens</th><th></th></tr></thead><tbody>
+    ${r.organisations.slice().sort((a, b) => cmp(a.nom, b.nom)).map((o) => `<tr><td data-label="Organisation"><b>${esc(o.nom)}</b>${o.siret ? `<div class="meta small">SIRET ${esc(o.siret)}</div>` : ''}</td><td data-label="Type">${esc(TYPE_ORG[o.type])}</td><td data-label="Membres">${o.membres}</td><td data-label="Biens">${nbBiens(o.id)}</td>
+      <td class="act"><button type="button" class="link" data-membre="${esc(o.id)}">Lien d’invitation</button></td></tr>`).join('')}</tbody></table></div>`;
+  box.querySelector('[data-f="org"]').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    try { await api('POST', '/admin/organisations', { nom: box.querySelector('#oNom').value, type: box.querySelector('#oType').value, siret: box.querySelector('#oSiret').value }); await s.recharger(); toast('Organisation créée', 'ok'); refaire(); } catch (ex) { toast(ex.message, 'err'); }
+  });
+  box.querySelectorAll('[data-membre]').forEach((b) => b.addEventListener('click', async () => {
+    try {
+      const l = await api('POST', '/admin/liens', { type: 'membre', organisationId: b.dataset.membre });
+      box.querySelector('[data-lien]').innerHTML = boiteLien(l.url, l.expire, 'Lien de création d’un compte membre de cette organisation : le transmettre à la personne.');
+    } catch (ex) { toast(ex.message, 'err'); }
+  }));
+}
+
+// ---------------------------------------------------------------- journal
+const ACTIONS = {
+  inscription: 'Inscription', installation_admin: 'Installation (admin d’origine)', '2fa_activee': 'Double authentification activée', mot_de_passe_modifie: 'Mot de passe modifié',
+  batiment_cree: 'Bâtiment créé', batiment_modifie: 'Bâtiment modifié', batiment_supprime: 'Bâtiment mis à la corbeille', batiment_restaure: 'Bâtiment restauré', batiment_efface: 'Bâtiment supprimé définitivement',
+  logement_cree: 'Logement créé', logement_modifie: 'Logement modifié', logement_supprime: 'Logement mis à la corbeille', logement_restaure: 'Logement restauré', logement_efface: 'Logement supprimé définitivement',
+  fichier_ajoute: 'Fichier envoyé', demande_role: 'Demande de rôle', demande_acceptee: 'Demande acceptée', demande_refusee: 'Demande refusée', compte_modifie: 'Compte modifié',
+  organisation_creee: 'Organisation créée', membre_retire: 'Membre retiré', cle_creee: 'Clé d’accès créée', cle_revoquee: 'Clé d’accès révoquée', import_exemples: 'Import des exemples',
+  lien_admin_cree: 'Invitation admin créée', lien_membre_cree: 'Invitation membre créée', lien_reinitialisation_cree: 'Lien mot de passe créé',
+  lien_admin_utilise: 'Invitation admin utilisée', lien_membre_utilise: 'Invitation membre utilisée', lien_reinitialisation_utilise: 'Mot de passe réinitialisé',
+};
+async function journal(box, ctx, refaire, avant = null, cumul = []) {
+  const r = await api('GET', `/admin/journal${avant ? `?avant=${avant}` : ''}`);
+  const tout = [...cumul, ...r.entrees];
+  const lien = (e) => (e.cible_type === 'logement' && ctx.store.getLogement(e.cible_id) ? `<a href="#/l/${esc(e.cible_id)}">${esc(e.cible_id)}</a>` : e.cible_type === 'batiment' && ctx.store.getBatiment(e.cible_id) ? `<a href="#/b/${esc(e.cible_id)}">${esc(e.cible_id)}</a>` : esc(e.cible_id || ''));
+  box.innerHTML = `<div class="tablewrap"><table class="tbl adm journal"><thead><tr><th>Date (UTC)</th><th>Compte</th><th>Action</th><th>Élément</th><th>Détail</th></tr></thead><tbody>
+    ${tout.map((e) => `<tr><td data-label="Date" class="meta">${esc(dateHeure(e.date))}</td><td data-label="Compte">${esc(e.email || '—')}</td><td data-label="Action">${esc(ACTIONS[e.action] || e.action)}</td><td data-label="Élément">${lien(e)}</td><td data-label="Détail" class="meta small">${esc(e.detail || '')}</td></tr>`).join('')}
+    </tbody></table></div>
+    ${r.entrees.length === 200 ? '<div class="row"><button type="button" class="btn sm" data-a="plus">Entrées plus anciennes</button></div>' : ''}`;
+  box.querySelector('[data-a="plus"]')?.addEventListener('click', () => journal(box, ctx, refaire, tout.at(-1).id, tout));
+}
+
+// ---------------------------------------------------------------- corbeille (tous les biens)
+async function corbeille(box, ctx, refaire) {
+  box.innerHTML = '<section data-c><div class="meta">Chargement…</div></section>';
+  rendreCorbeille(box.querySelector('[data-c]'), ctx, refaire);
+}

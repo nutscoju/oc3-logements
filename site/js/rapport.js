@@ -146,7 +146,7 @@ async function qrSvg(texte) {
   data.forEach((ligne, y) => ligne.forEach((noir, x) => { if (noir) d += `M${x} ${y}h1v1h-1z`; }));
   return `<svg viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="QR code vers le relevé 3D"><path d="${d}" fill="#000"/></svg>`;
 }
-const blocQr = (qr, compact = false) => `<div class="qr${compact ? ' compact' : ''}"><div class="qr-code">${qr.svg}</div><div class="qr-t"><b>Relevé 3D en ligne</b><span>${compact ? 'Scanner pour ouvrir le scan 3D.' : 'Scanner le code ou suivre le lien pour ouvrir le scan dans la visionneuse 3D du site : rotation, zoom, mesures.'}</span><a href="${esc(qr.url)}">${esc(qr.url.replace(/^https?:\/\//, ''))}</a></div></div>`;
+const blocQr = (qr, compact = false) => `<div class="qr${compact ? ' compact' : ''}"><div class="qr-code">${qr.svg}</div><div class="qr-t"><b>Relevé 3D en ligne</b><span>${compact ? 'Scanner pour ouvrir le scan 3D.' : 'Scanner le code ou suivre le lien pour ouvrir le scan dans la visionneuse 3D du site : rotation, coupes, mesures.'}</span><a href="${esc(qr.url)}">${esc(qr.url.replace(/^https?:\/\//, ''))}</a></div></div>`;
 const situation = (carte) => (carte ? `<figure class="situation"><div class="cadre"><img src="${carte.image}" alt="Plan de situation"><span class="pin">${PIN}</span></div><figcaption><b>Plan de situation</b> · cercle de ${RAYON} m · © contributeurs OpenStreetMap, OpenMapTiles, OpenFreeMap</figcaption></figure>` : vide('Plan de situation : fond de carte indisponible au moment de l’édition.'));
 
 // ---------------------------------------------------------------- contenu des rubriques
@@ -196,7 +196,10 @@ async function rubriques(ctx) {
     else {
       if (!scan) html = vide('Relevé 3D enregistré, mais les vues n’ont pas pu être calculées (connexion ou format).');
       else {
-        html = `<div class="duo">${figure(scan.ensemble, '<b>Vue d’ensemble</b>', 'libre')}${figure(scan.coupe, `<b>Coupe horizontale</b> à ${String(scan.hauteurCoupe.toFixed(2)).replace('.', ',')} m du sol`, 'libre')}</div>`
+        // une coupe par niveau (duplex, triplex), chacune à 2,20 m au plus au-dessus du plancher
+        const multi = scan.coupes.length > 1;
+        const legCoupe = (c) => (multi ? `<b>Coupe ${niveauNom((l.etage || 0) + c.niveau)}</b> à ${String(c.hauteur.toFixed(2)).replace('.', ',')} m du plancher` : `<b>Coupe horizontale</b> à ${String(c.hauteur.toFixed(2)).replace('.', ',')} m du sol`);
+        html = `<div class="duo">${figure(scan.ensemble, '<b>Vue d’ensemble</b>', 'libre')}${scan.coupes.map((c) => figure(c.image, legCoupe(c), 'libre')).join('')}</div>`
           + kv([['Fichier', esc(l.scan.nom || '')], ['Format', esc((l.scan.format || '').toUpperCase())], ['Taille', esc(fmtTaille(l.scan.taille))], ['Date du relevé', esc(fmtDate(l.scan.date))],
             ['Emprise du modèle', `${scan.dimensions.x.toFixed(1).replace('.', ',')} × ${scan.dimensions.z.toFixed(1).replace('.', ',')} m, hauteur ${scan.dimensions.y.toFixed(1).replace('.', ',')} m`], ['Remarque', esc(l.scan.note || '')]]);
       }
@@ -330,7 +333,7 @@ async function demarrer() {
   try { await store.load(); } catch (e) { $('#doc').innerHTML = `<p class="erreur">Données indisponibles : ${esc(e.message)}</p>`; return; }
   let l = null, b = null;
   if (type === 'l') { l = store.getLogement(id); b = l && store.getBatiment(l.batimentId); } else b = store.getBatiment(id);
-  if (!b) { $('#doc').innerHTML = '<p class="erreur">Fiche introuvable.</p>'; etat('Fiche introuvable', true); return; }
+  if (!b) { $('#doc').innerHTML = '<p class="erreur">Fiche introuvable, ou non visible avec ce compte.</p>'; etat('Fiche introuvable', true); window.rapportPret = true; return; }
 
   const titre = type === 'l' ? `${titreLogement(l, b)} · ${b.nom || rueDe(b)}` : nomBatiment(b);
   document.title = `Rapport · ${titre}`; // nom proposé pour le fichier PDF
@@ -340,13 +343,13 @@ async function demarrer() {
   const [carte, scan] = await Promise.all([
     secs.has('situation') || secs.has('proximite') ? carteSituation(b) : null,
     type === 'l' && secs.has('scan') && l.scan
-      ? store.fileUrl(l.scan.src).then((u) => import('./rendu3d.js').then((m) => m.imagesScan(u))).catch((e) => { console.warn(e); return null; })
+      ? store.scanUrl(l.id).then((a) => import('./rendu3d.js').then((m) => m.imagesScan(a.url, { niveaux: l.niveaux || 1 }))).catch((e) => { console.warn(e); return null; })
       : null,
   ]);
   ctx.carte = carte;
   ctx.scan = scan;
   // QR code vers la visionneuse en ligne : seulement si la fiche et le scan existent aussi sur le site publié
-  if (type === 'l' && secs.has('scan') && l.scan && store.dansExemples('l', l.id) && !String(l.scan.src || '').startsWith('idb:')) {
+  if (type === 'l' && secs.has('scan') && l.scan && l.publie !== false) {
     const url = lienScan(l.id);
     ctx.qr = await qrSvg(url).then((svg) => ({ url, svg })).catch((e) => { console.warn(e); return null; });
   }

@@ -120,7 +120,7 @@ export function renderFiltres(el, store, f, onChange, { ouvrirPanneau } = {}) {
       <div class="range-v"><span data-vmin></span><span data-vmax></span></div>
       <div class="meta small">Les logements sans loyer renseigné restent affichés.</div>
     </div>` : ''}
-    <div class="sec">
+    <div class="sec"${['pro', 'admin'].includes(store.role?.()) ? '' : ' hidden'}>
       <div class="sec-h"><span>Occupation</span></div>
       <ul class="checklist">${OCCUPATIONS.map((o) => `<li><label class="chk"><input type="checkbox" data-occ="${o.id}"${f.occupation.has(o.id) ? ' checked' : ''}><span class="occ-dot o-${o.id}"></span><span class="t">${esc(o.label)} <span class="meta">· ${esc(o.desc.toLowerCase())}</span></span><span class="n" data-n="${o.id}"></span></label></li>`).join('')}</ul>
     </div>

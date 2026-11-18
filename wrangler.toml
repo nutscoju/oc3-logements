@@ -1,19 +1,24 @@
-# Cloudflare Pages — maquette OC³ Logements
-# Déploiement : npx wrangler pages deploy   (voir NOTES.md)
+# Cloudflare Pages — OC³ Logements
+# Site statique : site/  ·  API : functions/api/[[chemin]].js → serveur/  ·  Base D1 : migrations/  ·  Fichiers : KV
+# En local : npm run dev (voir NOTES.md § Comptes et rôles)
 name = "oc3-logements"
 pages_build_output_dir = "site"
 compatibility_date = "2026-11-01"
 
-# ---------------------------------------------------------------------------
-# Phase 2 (à activer plus tard, rien n'est codé pour l'instant) :
-# décommenter après « npx wrangler d1 create oc3-logements » et « npx wrangler r2 bucket create oc3-logements-fichiers »,
-# puis ajouter le dossier functions/ (API /api/...) à la racine du projet.
-# ---------------------------------------------------------------------------
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "oc3-logements"
-# database_id = "<id donné par wrangler d1 create>"
-#
-# [[r2_buckets]]
-# binding = "FICHIERS"
-# bucket_name = "oc3-logements-fichiers"
+# Base de données : comptes, bâtiments, logements, journal…
+[[d1_databases]]
+binding = "DB"
+database_name = "oc3-logements"
+database_id = "5a38626c-8fe6-4ad4-a094-023883705674" # base en ligne (région Europe de l’Ouest)
+migrations_dir = "migrations"
+
+# Stockage privé des fichiers : photos, scans, aperçus, documents (jamais servis directement).
+# Workers KV : gratuit sans abonnement (1 Go, 25 Mo par fichier). Passage à R2 possible plus tard (voir NOTES.md).
+[[kv_namespaces]]
+binding = "FICHIERS"
+id = "74c7cfcdf0ba42a587472d7b7df7ed95"
+
+# Valeurs publiques (les secrets SECRET, CLE_INSTALLATION et TURNSTILE_SECRET sont dans .dev.vars en local,
+# et dans les paramètres du projet Pages en ligne)
+[vars]
+TURNSTILE_SITE = "0x4AAAAAAGHG2IzCenXW5OFu" # clé publique du widget Turnstile (oc3-logements.pages.dev) ; en local : clé de test dans .dev.vars

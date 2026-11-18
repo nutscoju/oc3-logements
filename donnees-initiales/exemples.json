@@ -1359,12 +1359,12 @@
         }
       ],
       "scan": {
-        "src": "media/scans/hennebont-triplex.glb",
-        "nom": "hennebont-triplex.glb",
+        "src": "media/scans/triplex-scan.glb",
+        "nom": "triplex-scan.glb",
         "format": "glb",
-        "taille": 85672,
-        "date": "2026-11-10",
-        "note": "Modèle provisoire : sera remplacé par l'export réel du triplex"
+        "taille": 12079160,
+        "date": "2026-11-18",
+        "note": "Vrai relevé du triplex (scanner → SketchUp → GLB), allégé pour le web : 448 Mo → 11,5 Mo. Rattaché ici à une adresse fictive."
       },
       "infos": [
         {
@@ -1400,6 +1400,10 @@
         {
           "date": "2026-11-10",
           "libelle": "Relevé scanner 3D des trois niveaux"
+        },
+        {
+          "date": "2026-11-18",
+          "libelle": "Scan 3D réel du triplex ajouté (remplace le modèle provisoire)"
         }
       ],
       "notes": "",

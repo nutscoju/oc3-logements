@@ -3,7 +3,7 @@ import {
   STATUTS, TYPES, niveauNom, niveauxDe, etageLabel, typologie, titreLogement, nomBatiment,
   fmtDate, fmtSurface, fmtTaille, compter, compterOccupation, cmp, POI_CATS, fmtDistance,
 } from './model.js';
-import { esc, icon, chip, tagOccupation, barreStatuts, lightbox, chargerImages, boutonAgrandir, pastillePoi } from './ui.js';
+import { esc, icon, chip, tagOccupation, barreStatuts, lightbox, chargerImages, boutonAgrandir, pastillePoi, toast } from './ui.js';
 import { afficherAcces, resumeAcces } from './acces.js';
 
 function galerie(photos) {
@@ -26,6 +26,7 @@ export function ficheBatiment(el, b, ctx) {
   const maxN = Math.max(b.etages || 0, ...ls.map((l) => niveauxDe(l).at(-1)));
   const minN = Math.min(0, ...ls.map((l) => l.etage || 0));
   const filtres = ctx.logementsFiltres(b.id);
+  const db = b._droits || {};
 
   let etages = '';
   for (let n = maxN; n >= minN; n--) {
@@ -38,7 +39,7 @@ export function ficheBatiment(el, b, ctx) {
         <i class="ubar" style="background:var(--st-${l.statut})"></i>
         <span class="u-l1"><b>${esc(l.porte || titreLogement(l, b))}</b>${chip(l.statut, { small: true, court: true })}</span>
         <span class="u-l2">${esc(info)}${(l.niveaux || 1) > 1 ? ` · ${esc(etageLabel(l))}` : ''}${l.scan ? `<span title="Scan 3D disponible">${icon('cube', 13)}</span>` : ''}</span>
-        ${l.occupation === 'disponible' ? `<span class="u-l3">${tagOccupation('disponible', { small: true })}</span>` : ''}
+        ${l.occupation === 'disponible' || (l._droits?.complet && !l.publie) ? `<span class="u-l3">${l.occupation === 'disponible' ? tagOccupation('disponible', { small: true }) : ''}${l._droits?.complet && !l.publie ? '<span class="pub sm">Brouillon</span>' : ''}</span>` : ''}
       </a>`;
     }).join('')}${traverse.map((l) => `<a class="unit ghost" href="#/l/${l.id}"><span class="meta">${icon('up', 13)} Suite ${esc(l.porte ? `du logement ${l.porte}` : `de : ${titreLogement(l, b).toLowerCase()}`)}</span></a>`).join('')}${!ici.length && !traverse.length ? '<span class="meta empty-floor">Aucun logement référencé</span>' : ''}</div></div>`;
   }
@@ -49,13 +50,13 @@ export function ficheBatiment(el, b, ctx) {
         <nav aria-label="Fil d’Ariane"><a href="#" data-a="fermer">Bâtiments</a><span class="sep">/</span><span>${esc(b.adresse?.ville || '')}</span></nav>
         <div class="ph-actions">
           <button type="button" class="iconbtn ghost sm" data-a="centrer" title="Centrer la carte" aria-label="Centrer la carte">${icon('target', 16)}</button>
-          <button type="button" class="iconbtn ghost sm" data-a="exporter" title="Exporter un rapport PDF" aria-label="Exporter un rapport PDF">${icon('download', 16)}</button>
-          <button type="button" class="btn sm" data-a="modifier">${icon('edit', 14)}<span>Modifier</span></button>
+          ${db.complet ? `<button type="button" class="iconbtn ghost sm" data-a="exporter" title="Exporter un rapport PDF" aria-label="Exporter un rapport PDF">${icon('download', 16)}</button>` : ''}
+          ${db.modifier ? `<button type="button" class="btn sm" data-a="modifier">${icon('edit', 14)}<span>Modifier</span></button>` : ''}
           ${boutonAgrandir()}<button type="button" class="iconbtn ghost sm" data-a="fermer" title="Fermer" aria-label="Fermer">${icon('x', 17)}</button>
         </div>
       </div>
       <h2>${esc(nomBatiment(b))}</h2>
-      <div class="meta">${esc(b.adresse?.label || '')}</div>
+      <div class="meta">${esc(b.adresse?.label || '')}${db.complet && b.organisationNom ? ` · ${esc(b.organisationNom)}` : ''}</div>
     </div>
     <dl class="facts">
       <div><dt>Type</dt><dd>${esc(TYPES[b.type] || '—')}</dd></div>
@@ -72,7 +73,7 @@ export function ficheBatiment(el, b, ctx) {
         ${occ.disponible + occ.occupe ? `<div class="meta small dispo-l">Disponibles à la location : <b>${occ.disponible}</b> sur ${ls.length}${occ.disponible + occ.occupe < ls.length ? ` · ${ls.length - occ.disponible - occ.occupe} non renseigné${ls.length - occ.disponible - occ.occupe > 1 ? 's' : ''}` : ''}</div>` : ''}
       </section>` : ''}
       <section>
-        <div class="sh"><span>Logements par étage</span><a class="link" href="#/l/nouveau?b=${b.id}">${icon('plus', 14, 2.2)}Ajouter un logement</a></div>
+        <div class="sh"><span>Logements par étage</span>${db.ajouterLogement ? `<a class="link" href="#/l/nouveau?b=${b.id}">${icon('plus', 14, 2.2)}Ajouter un logement</a>` : ''}</div>
         <div class="floors">${etages}</div>
       </section>
       <section>
@@ -89,8 +90,8 @@ export function ficheBatiment(el, b, ctx) {
 
   brancherGalerie(el, b.photos || [], ctx.store);
   el.querySelectorAll('[data-a="fermer"]').forEach((x) => x.addEventListener('click', (e) => { e.preventDefault(); ctx.fermer(); }));
-  el.querySelector('[data-a="modifier"]').addEventListener('click', () => ctx.aller(`#/b/${b.id}/modifier`));
-  el.querySelector('[data-a="exporter"]').addEventListener('click', () => ctx.exporter({ t: 'b', id: b.id, titre: nomBatiment(b) }));
+  el.querySelector('[data-a="modifier"]')?.addEventListener('click', () => ctx.aller(`#/b/${b.id}/modifier`));
+  el.querySelector('[data-a="exporter"]')?.addEventListener('click', () => ctx.exporter({ t: 'b', id: b.id, titre: nomBatiment(b) }));
   el.querySelector('[data-a="centrer"]').addEventListener('click', () => ctx.centrer(b));
   remplirProximite(el.querySelector('#proxi'), b, ctx);
   return () => {};
@@ -124,22 +125,36 @@ async function remplirProximite(box, b, ctx) {
   box.querySelectorAll('[data-k]').forEach((x) => x.addEventListener('click', () => ctx.montrerPoi(liste[+x.dataset.k])));
 }
 
+/** Aperçus fixes du scan (visiteurs) : vue d'ensemble et une coupe par niveau. */
+function apercus(l) {
+  const a = l.scan?.apercus || [];
+  if (!a.length) return '<div class="placeholder">' + icon('cube', 22) + '<div><b>Scan 3D disponible</b><div class="meta">Aperçu non disponible.</div></div></div>';
+  const n = Math.max(1, l.niveaux || 1);
+  const leg = (x) => (x.vue === 'ensemble' ? 'Vue d’ensemble' : n > 1 ? `Coupe ${niveauNom((l.etage || 0) + (x.niveau || 0))}` : 'Coupe à 2,20 m');
+  return `<div class="gallery apercus">${a.map((x, i) => `<button type="button" class="ph" data-apercu="${i}" aria-label="Agrandir : ${esc(leg(x))}"><img data-src="${esc(x.src)}" alt="${esc(leg(x))}" loading="lazy"><span>${esc(leg(x))}</span></button>`).join('')}</div>`;
+}
+
 // ---------------------------------------------------------------- fiche logement
 export function ficheLogement(el, l, b, ctx, { scan: scanDirect = false } = {}) {
   const infos = l.infos || [], contacts = l.contacts || [], docs = l.documents || [];
   const hist = (l.historique || []).slice().sort((x, y) => cmp(y.date, x.date));
+  const dl = l._droits || {};
+  const moi = ctx.store.moi;
+  const fav = moi && ctx.store.estFavori(l.id);
+  const retour = encodeURIComponent(`#/l/${l.id}/scan`);
   el.innerHTML = `
     <div class="ph-head">
       <div class="crumbs">
         <nav aria-label="Fil d’Ariane"><a href="#" data-a="fermer">Bâtiments</a><span class="sep">/</span><a href="#/b/${b.id}">${esc(nomBatiment(b))}</a></nav>
         <div class="ph-actions">
-          <button type="button" class="iconbtn ghost sm" data-a="exporter" title="Exporter un rapport PDF" aria-label="Exporter un rapport PDF">${icon('download', 16)}</button>
-          <button type="button" class="btn sm" data-a="modifier">${icon('edit', 14)}<span>Modifier</span></button>
+          ${moi ? `<button type="button" class="iconbtn ghost sm fav${fav ? ' on' : ''}" data-a="favori" aria-pressed="${!!fav}" title="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}" aria-label="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}">${icon('star', 17)}</button>` : ''}
+          ${dl.complet ? `<button type="button" class="iconbtn ghost sm" data-a="exporter" title="Exporter un rapport PDF" aria-label="Exporter un rapport PDF">${icon('download', 16)}</button>` : ''}
+          ${dl.modifier ? `<button type="button" class="btn sm" data-a="modifier">${icon('edit', 14)}<span>Modifier</span></button>` : ''}
           ${boutonAgrandir()}<button type="button" class="iconbtn ghost sm" data-a="fermer" title="Fermer" aria-label="Fermer">${icon('x', 17)}</button>
         </div>
       </div>
-      <div class="h2-row"><h2>${esc(titreLogement(l, b))}</h2>${tagOccupation(l.occupation)}</div>
-      <div class="meta">${esc(b.adresse?.label || '')}</div>
+      <div class="h2-row"><h2>${esc(titreLogement(l, b))}</h2>${tagOccupation(l.occupation)}${dl.complet && !l.publie ? '<span class="pub" title="Visible seulement du propriétaire et des admins">Brouillon</span>' : ''}</div>
+      <div class="meta">${esc(b.adresse?.label || '')}${dl.complet && l.organisationNom ? ` · ${esc(l.organisationNom)}` : ''}</div>
     </div>
     <dl class="facts">
       <div><dt>Statut</dt><dd>${chip(l.statut, { small: true })}</dd></div>
@@ -150,8 +165,9 @@ export function ficheLogement(el, l, b, ctx, { scan: scanDirect = false } = {}) 
     <div class="ph-body">
       <section>
         <div class="sh"><span>Scan 3D</span>${l.scan ? `<span class="meta small">${esc([l.scan.format?.toUpperCase(), fmtTaille(l.scan.taille), fmtDate(l.scan.date)].filter(Boolean).join(' · '))}</span>` : ''}</div>
-        ${l.scan ? `<div class="v3d" id="v3d"><div class="v3d-poster"><button type="button" class="btn primary" data-a="scan">${icon('view3d', 17)}<span>Afficher le scan 3D</span></button><span class="meta small">${esc(fmtTaille(l.scan.taille))} à télécharger</span></div></div>${l.scan.note ? `<div class="meta small">${esc(l.scan.note)}</div>` : ''}`
-          : `<div class="placeholder">${icon('cube', 22)}<div><b>Aucun scan</b><div class="meta">Un fichier GLB peut être ajouté via « Modifier ». L’envoi direct depuis SketchUp est prévu dans la version suivante.</div></div></div>`}
+        ${!l.scan ? `<div class="placeholder">${icon('cube', 22)}<div><b>Aucun scan</b>${dl.modifier ? '<div class="meta">Un fichier GLB peut être ajouté via « Modifier ».</div>' : ''}</div></div>`
+          : dl.scan === 'apercu' ? `${apercus(l)}<div class="info-line">${icon('lock', 16)}<span>Créer un compte gratuit pour consulter ce scan en 3D (rotation, coupes, mesures). <a class="link" href="#/inscription?retour=${retour}">Créer un compte</a> · <a class="link" href="#/connexion?retour=${retour}">Se connecter</a></span></div>`
+          : `<div class="v3d" id="v3d"><div class="v3d-poster"><button type="button" class="btn primary" data-a="scan">${icon('view3d', 17)}<span>Afficher le scan 3D</span></button><span class="meta small">${esc(fmtTaille(l.scan.taille))} à charger${dl.scan === 'consulter' ? ' · consultation uniquement, non téléchargeable' : ''}</span></div></div>${l.scan.note ? `<div class="meta small">${esc(l.scan.note)}</div>` : ''}`}
       </section>
 
       <section>
@@ -182,7 +198,7 @@ export function ficheLogement(el, l, b, ctx, { scan: scanDirect = false } = {}) 
         </div>`).join('')}</div>` : '<div class="empty">Aucun contact</div>'}
       </section>
 
-      <section>
+      ${dl.complet ? `<section>
         <div class="sh">Documents</div>
         ${docs.length ? `<div class="docs">${docs.map((d, i) => `<a class="doc" href="#" data-doc="${i}">${icon('file', 18)}<span class="grow"><b>${esc(d.titre)}</b><span class="meta">${esc([d.type?.toUpperCase(), fmtDate(d.date)].filter(Boolean).join(' · '))}</span></span>${icon('ext', 15)}</a>`).join('')}</div>` : '<div class="empty">Aucun document</div>'}
       </section>
@@ -190,7 +206,7 @@ export function ficheLogement(el, l, b, ctx, { scan: scanDirect = false } = {}) 
       <section>
         <div class="sh">Historique</div>
         ${hist.length ? `<ol class="timeline">${hist.map((h) => `<li><time>${esc(fmtDate(h.date))}</time><span>${esc(h.libelle)}</span></li>`).join('')}</ol>` : '<div class="empty">Aucune date enregistrée</div>'}
-      </section>
+      </section>` : ''}
 
       ${l.notes ? `<section><div class="sh">Notes</div><p class="notes">${esc(l.notes)}</p></section>` : ''}
       <section class="meta small">${l.majLe ? `Mis à jour le ${esc(fmtDate(l.majLe))}` : ''}</section>
@@ -198,9 +214,20 @@ export function ficheLogement(el, l, b, ctx, { scan: scanDirect = false } = {}) 
 
   let viewer = null, ferme = false;
   brancherGalerie(el, l.photos || [], ctx.store);
+  el.querySelectorAll('[data-apercu]').forEach((x) => x.addEventListener('click', () => lightbox((l.scan.apercus || []).map((a) => ({ src: a.src, legende: x.parentElement.children[+x.dataset.apercu]?.querySelector('span')?.textContent || '' })), +x.dataset.apercu, ctx.store.fileUrl)));
   el.querySelectorAll('[data-a="fermer"]').forEach((x) => x.addEventListener('click', (e) => { e.preventDefault(); ctx.fermer(); }));
-  el.querySelector('[data-a="modifier"]').addEventListener('click', () => ctx.aller(`#/l/${l.id}/modifier`));
-  el.querySelector('[data-a="exporter"]').addEventListener('click', () => ctx.exporter({ t: 'l', id: l.id, titre: `${titreLogement(l, b)} · ${nomBatiment(b)}` }));
+  el.querySelector('[data-a="modifier"]')?.addEventListener('click', () => ctx.aller(`#/l/${l.id}/modifier`));
+  el.querySelector('[data-a="favori"]')?.addEventListener('click', async (e) => {
+    const b2 = e.currentTarget;
+    try {
+      const oui = await ctx.store.basculerFavori(l.id);
+      b2.classList.toggle('on', oui);
+      b2.setAttribute('aria-pressed', oui);
+      b2.title = oui ? 'Retirer des favoris' : 'Ajouter aux favoris';
+      toast(oui ? 'Ajouté aux favoris' : 'Retiré des favoris', 'ok');
+    } catch (ex) { toast(ex.message, 'err'); }
+  });
+  el.querySelector('[data-a="exporter"]')?.addEventListener('click', () => ctx.exporter({ t: 'l', id: l.id, titre: `${titreLogement(l, b)} · ${nomBatiment(b)}` }));
   el.querySelectorAll('[data-doc]').forEach((a) => a.addEventListener('click', async (e) => {
     e.preventDefault();
     const u = await ctx.store.fileUrl(docs[+a.dataset.doc].src);
@@ -209,10 +236,11 @@ export function ficheLogement(el, l, b, ctx, { scan: scanDirect = false } = {}) 
   const btnScan = el.querySelector('[data-a="scan"]');
   const ouvrir = async () => {
     const box = el.querySelector('#v3d');
-    const url = await ctx.store.fileUrl(l.scan.src);
+    let acces;
+    try { acces = await ctx.store.scanUrl(l.id); } catch (ex) { toast(ex.message, 'err'); return; }
     const { ouvrirScan } = await import('./viewer3d.js');
     if (ferme) return;
-    viewer = await ouvrirScan(box, url, { nom: l.scan.nom });
+    viewer = await ouvrirScan(box, acces.url, { nom: l.scan.nom, filigrane: acces.filigrane, niveaux: l.niveaux || 1 });
     if (ferme) viewer.detruire();
   };
   if (btnScan) {

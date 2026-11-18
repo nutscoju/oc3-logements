@@ -1,6 +1,6 @@
 // Formulaires d'ajout / modification (bâtiment, logement).
-// Les fichiers choisis restent en mémoire jusqu'à « Enregistrer », puis passent par store.putFile()
-// (IndexedDB en phase 1, R2 en phase 2).
+// Les fichiers choisis restent en mémoire jusqu'à « Enregistrer », puis sont envoyés par store.putFile() (stockage privé R2).
+// Un scan envoyé est accompagné de ses aperçus fixes (vue d'ensemble + une coupe par niveau), montrés aux visiteurs.
 import { STATUTS, STATUT, OCCUPATIONS, OCCUPATION, TYPES, niveauNom, nomBatiment, cmp, fmtTaille, aujourdHui, uid } from './model.js';
 import { esc, icon, toast, confirmer, chargerImages, boutonAgrandir } from './ui.js';
 import { autocomplete, inverse } from './geocode.js';
@@ -17,10 +17,12 @@ function creerAttente() {
     ajouter(file) { const id = `pending:${uid('p')}`; files.set(id, file); urls.set(id, URL.createObjectURL(file)); return id; },
     url: (id) => urls.get(id),
     est: (src) => typeof src === 'string' && src.startsWith('pending:'),
-    async valider(src, store, { image = false } = {}) {
+    fichier: (id) => files.get(id),
+    async valider(src, store, { image = false, nature = 'photo' } = {}) {
       if (!files.has(src)) return src;
-      const f = image ? await compresserImage(files.get(src)) : files.get(src);
-      return store.putFile(f);
+      const brut = files.get(src);
+      const f = image ? await compresserImage(brut) : brut;
+      return store.putFile(f, { nature, nom: brut.name });
     },
     liberer() { urls.forEach((u) => URL.revokeObjectURL(u)); },
   };
@@ -31,6 +33,13 @@ function piedFormulaire(existe, libelle) {
     ${existe ? `<button type="button" class="btn danger-ghost" data-a="supprimer">${icon('trash', 16)}<span>Supprimer</span></button>` : '<span></span>'}
     <div class="row"><button type="button" class="btn" data-a="annuler">Annuler</button><button type="submit" class="btn primary">${icon('check', 16, 2.2)}<span>${esc(libelle)}</span></button></div>
   </div>`;
+}
+
+/** Choix du propriétaire (admins seulement) : organisations entreprise / propriétaire. */
+function choixProprietaire(ctx, id, libelle, valeur, aucun) {
+  if (ctx.store.role() !== 'admin') return '';
+  const orgs = ctx.store.organisations.slice().sort((a, b) => cmp(a.nom, b.nom));
+  return `<label class="f" style="margin-top:10px"><span class="lbl">${esc(libelle)}</span><select id="${id}"><option value="">${esc(aucun)}</option>${orgs.map((o) => `<option value="${esc(o.id)}"${o.id === valeur ? ' selected' : ''}>${esc(o.nom)} · ${o.type === 'entreprise' ? 'entreprise' : 'propriétaire'}</option>`).join('')}</select></label>`;
 }
 
 // ---------------------------------------------------------------- photos (commun)
@@ -95,6 +104,7 @@ export function formBatiment(el, b, ctx, params = {}) {
         <section><div class="sh"><span>Accessibilité du bâtiment</span><span class="meta small">Commune à tous les logements</span></div><div class="ae" id="fAcces"></div></section>
         <section><div class="sh">Photos</div><div id="fPhotos"></div></section>
         <section><label class="f"><span class="lbl">Notes</span><textarea id="fNotes" rows="3" placeholder="Accès, gestionnaire, particularités…">${esc(d.notes)}</textarea></label></section>
+        ${choixProprietaire(ctx, 'fOrg', 'Propriétaire du bâtiment', b ? b.organisationId : '', 'Aucun (géré par les admins)')}
         <div class="err" id="fErr" hidden></div>
       </div>
       ${piedFormulaire(existe, existe ? 'Enregistrer' : 'Créer le bâtiment')}
@@ -148,7 +158,7 @@ export function formBatiment(el, b, ctx, params = {}) {
   el.querySelectorAll('[data-a="annuler"]').forEach((x) => x.addEventListener('click', () => ctx.retour(existe ? `#/b/${b.id}` : '')));
   $('[data-a="supprimer"]')?.addEventListener('click', async () => {
     const n = ctx.store.logementsDe(b.id).length;
-    if (await confirmer(`Le bâtiment « ${nomBatiment(b)} »${n ? ` et ses ${n} logement${n > 1 ? 's' : ''} seront supprimés` : ' sera supprimé'}. Modification limitée à ce navigateur.`, { titre: 'Supprimer le bâtiment', ok: 'Supprimer', danger: true })) {
+    if (await confirmer(`Le bâtiment « ${nomBatiment(b)} »${n ? ` et ses ${n} logement${n > 1 ? 's' : ''} seront supprimés` : ' sera supprimé'}. Il reste récupérable 30 jours dans la corbeille.`, { titre: 'Supprimer le bâtiment', ok: 'Supprimer', danger: true })) {
       await ctx.store.deleteBatiment(b.id);
       toast('Bâtiment supprimé', 'ok');
       ctx.aller('');
@@ -168,6 +178,7 @@ export function formBatiment(el, b, ctx, params = {}) {
     nettoyerAcces(d.acc);
     if (!d.adresse.ville) { const m = d.adresse.label.match(/(\d{5})\s+(.+)$/); if (m) { d.adresse.codePostal = m[1]; d.adresse.ville = m[2]; } }
     delete d.adresse.saisieLibre;
+    if ($('#fOrg')) d.organisationId = $('#fOrg').value || null;
     try {
       for (const p of d.photos) p.src = await attente.valider(p.src, ctx.store, { image: true });
       if (existe && [d.lat, d.lon].join() !== coordsInit) ctx.oublierEmprise(b);
@@ -189,14 +200,15 @@ export function formLogement(el, l, ctx, params = {}) {
   const existe = !!l;
   const d = l ? clone(l) : {
     batimentId: params.b || '', etage: 0, niveaux: 1, porte: '', pieces: null, surface: null, statut: 'projet',
-    photos: [], scan: null, infos: [], contacts: [], documents: [], historique: [], notes: '', loyer: null, occupation: null, acc: {},
+    photos: [], scan: null, infos: [], contacts: [], documents: [], historique: [], notes: '', loyer: null, occupation: null, acc: {}, publie: false,
   };
   // Phase 2 : l'extension SketchUp ouvrira #/l/nouveau?b=…&scan=<url du scan envoyé>
   if (!existe && params.scan) d.scan = { src: params.scan, nom: params.scan.split('/').pop(), format: 'glb', date: aujourdHui(), note: 'Envoyé depuis SketchUp' };
   const statutInit = l?.statut;
   const occInit = l?.occupation || null;
   const attente = creerAttente();
-  const bats = ctx.store.batiments.slice().sort((a, b) => cmp(nomBatiment(a), nomBatiment(b)));
+  // bâtiments où l'on peut ajouter un logement (les siens ; tous pour un admin)
+  const bats = ctx.store.batiments.filter((b) => b._droits?.ajouterLogement || b.id === d.batimentId).sort((a, b) => cmp(nomBatiment(a), nomBatiment(b)));
 
   const optEtages = () => {
     const b = ctx.store.getBatiment(d.batimentId);
@@ -235,6 +247,11 @@ export function formLogement(el, l, ctx, params = {}) {
           <div class="sh">Occupation</div>
           <div class="stpick c3" id="lOcc" role="radiogroup">${[...OCCUPATIONS.map((o) => [o.id, o.label]), ['', 'Non renseigné']].map(([v, t]) => `<label class="${(d.occupation || '') === v ? 'on' : ''}"><input type="radio" name="lOcc" value="${v}"${(d.occupation || '') === v ? ' checked' : ''}>${v ? `<i class="occ-dot o-${v}"></i>` : ''}${esc(t)}</label>`).join('')}</div>
           <div class="meta small" style="margin-top:6px">Disponible : à louer. Occupé : déjà loué pour le moment.</div>
+        </section>
+        <section>
+          <div class="sh">Publication</div>
+          <label class="chk pub-chk"><input type="checkbox" id="lPub"${d.publie ? ' checked' : ''}><span class="t"><b>Publier le logement</b><span class="meta">Visible des visiteurs et des utilisateurs lorsqu’il est disponible. Décoché : brouillon, visible seulement du propriétaire et des admins.</span></span></label>
+          ${choixProprietaire(ctx, 'lOrg', 'Propriétaire du logement (copropriété)', l ? l.organisationLogement : '', 'Celui du bâtiment')}
         </section>
         <section><div class="sh"><span>Accessibilité du logement</span><span class="meta small">Parking privé compris</span></div><div class="ae" id="lAcces"></div></section>
         <section>
@@ -279,7 +296,7 @@ export function formLogement(el, l, ctx, params = {}) {
     const f = e.target.files[0]; if (!f) return;
     const ext = f.name.split('.').pop().toLowerCase();
     if (ext === 'ifc') { toast('Format IFC pas encore pris en charge : utiliser un export GLB', 'err'); return; }
-    if (f.size > 100 * 1024 * 1024) toast('Fichier très volumineux : optimisation recommandée (tools/optimiser_scan.mjs)', 'err');
+    if (f.size > 24 * 1024 * 1024) { toast('Fichier trop lourd (24 Mo au plus) : l’optimiser d’abord avec tools/optimiser_scan.mjs', 'err'); return; }
     d.scan = { src: attente.ajouter(f), nom: f.name, format: ext, taille: f.size, date: aujourdHui() };
     rendreScan();
   });
@@ -326,7 +343,7 @@ export function formLogement(el, l, ctx, params = {}) {
 
   el.querySelectorAll('[data-a="annuler"]').forEach((x) => x.addEventListener('click', () => ctx.retour(existe ? `#/l/${l.id}` : (params.b ? `#/b/${params.b}` : ''))));
   $('[data-a="supprimer"]')?.addEventListener('click', async () => {
-    if (await confirmer('Ce logement sera supprimé. Modification limitée à ce navigateur.', { titre: 'Supprimer le logement', ok: 'Supprimer', danger: true })) {
+    if (await confirmer('Ce logement sera supprimé. Il reste récupérable 30 jours dans la corbeille.', { titre: 'Supprimer le logement', ok: 'Supprimer', danger: true })) {
       await ctx.store.deleteLogement(l.id);
       toast('Logement supprimé', 'ok');
       ctx.aller(`#/b/${l.batimentId}`);
@@ -344,6 +361,8 @@ export function formLogement(el, l, ctx, params = {}) {
     d.pieces = $('#lPieces').value === '' ? null : +$('#lPieces').value;
     d.loyer = $('#lLoyer').value === '' ? null : Math.round(+$('#lLoyer').value);
     d.occupation = el.querySelector('input[name="lOcc"]:checked')?.value || null;
+    d.publie = $('#lPub').checked;
+    if ($('#lOrg')) d.organisationLogement = $('#lOrg').value || null;
     nettoyerAcces(d.acc);
     d.notes = $('#lNotes').value.trim();
     d.infos = d.infos.filter((x) => x.label.trim() || x.valeur.trim());
@@ -355,14 +374,34 @@ export function formLogement(el, l, ctx, params = {}) {
     try {
       const btn = el.querySelector('button[type=submit]');
       btn.disabled = true;
+      const etape = (t) => { btn.querySelector('span').textContent = t; };
+      etape('Envoi des photos…');
       for (const p of d.photos) p.src = await attente.valider(p.src, ctx.store, { image: true });
-      if (d.scan) d.scan.src = await attente.valider(d.scan.src, ctx.store);
-      for (const doc of d.documents) { doc.src = await attente.valider(doc.src, ctx.store); delete doc.nomFichier; }
+      if (d.scan && attente.est(d.scan.src)) {
+        // aperçus fixes calculés dans le navigateur avant l'envoi (vue d'ensemble + une coupe par niveau)
+        etape('Calcul des aperçus du scan…');
+        const apercus = [];
+        try {
+          const { imagesScan } = await import('./rendu3d.js');
+          const v = await imagesScan(attente.url(d.scan.src), { largeur: 1200, hauteur: 750, niveaux: d.niveaux, qualite: 0.82 });
+          const versBlob = (u) => fetch(u).then((r) => r.blob());
+          apercus.push({ vue: 'ensemble', src: await ctx.store.putFile(await versBlob(v.ensemble), { nature: 'apercu', nom: 'apercu-ensemble.jpg' }) });
+          for (const c of v.coupes) apercus.push({ vue: 'coupe', niveau: c.niveau, src: await ctx.store.putFile(await versBlob(c.image), { nature: 'apercu', nom: `apercu-coupe-${c.niveau}.jpg` }) });
+        } catch (ex) { console.warn('Aperçus du scan impossibles', ex); }
+        etape('Envoi du scan…');
+        d.scan.src = await attente.valider(d.scan.src, ctx.store, { nature: 'scan' });
+        d.scan.apercus = apercus;
+      }
+      etape('Envoi des documents…');
+      for (const doc of d.documents) { doc.src = await attente.valider(doc.src, ctx.store, { nature: 'document' }); delete doc.nomFichier; }
+      etape('Enregistrement…');
       const s = await ctx.store.saveLogement(d);
       toast(existe ? 'Logement enregistré' : 'Logement créé', 'ok');
       ctx.aller(`#/l/${s.id}`);
     } catch (ex) {
-      el.querySelector('button[type=submit]').disabled = false;
+      const b2 = el.querySelector('button[type=submit]');
+      b2.disabled = false;
+      b2.querySelector('span').textContent = existe ? 'Enregistrer' : 'Créer le logement';
       err.hidden = false; err.textContent = `Enregistrement impossible : ${ex.message}`;
     }
   });

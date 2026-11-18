@@ -1,20 +1,13 @@
 /*
   X-Robots-Tag: noindex, nofollow
   X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(self), camera=(), microphone=()
-
-/data/*
-  Cache-Control: no-cache
 
 /js/*
   Cache-Control: no-cache
 
 /css/*
   Cache-Control: no-cache
-
-/media/*
-  Cache-Control: public, max-age=86400
-
-/media/scans/*.glb
-  Content-Type: model/gltf-binary

@@ -1,8 +1,9 @@
-// Images fixes d'un scan GLB pour le rapport PDF (rendu hors écran avec three.js).
-// Deux vues : ensemble (perspective) et coupe horizontale à 2,20 m au-dessus du sol (intérieur visible).
+// Images fixes d'un scan GLB (rapport PDF, aperçus pour les visiteurs) : rendu hors écran avec three.js.
+// Vues : ensemble (perspective) et une coupe horizontale par niveau (duplex, triplex : une coupe par étage,
+// les niveaux inférieurs masqués), à 2,20 m au-dessus du plancher au plus.
 const DRACO = 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/';
 
-export async function imagesScan(url, { largeur = 1600, hauteur = 1000, coupe = 2.2 } = {}) {
+export async function imagesScan(url, { largeur = 1600, hauteur = 1000, coupe = 2.2, niveaux = 1, qualite = 0.9 } = {}) {
   const [THREE, { GLTFLoader }, { DRACOLoader }, { MeshoptDecoder }] = await Promise.all([
     import('three'),
     import('three/addons/loaders/GLTFLoader.js'),
@@ -17,7 +18,6 @@ export async function imagesScan(url, { largeur = 1600, hauteur = 1000, coupe = 
   renderer.setPixelRatio(1);
   renderer.setSize(largeur, hauteur, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.localClippingEnabled = false;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#f4f5f7');
@@ -38,12 +38,12 @@ export async function imagesScan(url, { largeur = 1600, hauteur = 1000, coupe = 
   scene.add(grille);
 
   const camera = new THREE.PerspectiveCamera(35, largeur / hauteur, 0.05, 2000);
-  // cadrage au plus juste : la plus petite distance pour laquelle les 8 coins de la boîte
-  // englobante (limitée à `hautMax`) restent dans l'image, avec une marge
-  const viser = (dir, hautMax = taille.y, marge = 0.9) => {
+  // cadrage au plus juste : la plus petite distance pour laquelle les 8 coins de la tranche [bas, haut]
+  // de la boîte englobante restent dans l'image, avec une marge
+  const viser = (dir, bas = 0, haut = taille.y, marge = 0.9) => {
     const coins = [];
-    for (const x of [box.min.x, box.max.x]) for (const y of [0, hautMax]) for (const z of [box.min.z, box.max.z]) coins.push(new THREE.Vector3(x, y, z));
-    const cible = new THREE.Vector3(0, hautMax / 2, 0);
+    for (const x of [box.min.x, box.max.x]) for (const y of [bas, haut]) for (const z of [box.min.z, box.max.z]) coins.push(new THREE.Vector3(x, y, z));
+    const cible = new THREE.Vector3(0, (bas + haut) / 2, 0);
     const u = dir.clone().normalize();
     const tient = (d) => {
       camera.position.copy(cible).addScaledVector(u, d);
@@ -56,20 +56,32 @@ export async function imagesScan(url, { largeur = 1600, hauteur = 1000, coupe = 
     for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (tient(m)) hi = m; else lo = m; }
     tient(hi);
   };
-  const capture = () => { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', 0.9); };
+  const capture = () => { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/jpeg', qualite); };
 
   // vue d'ensemble
   renderer.clippingPlanes = [];
   viser(new THREE.Vector3(1, 0.85, 1.25));
   const ensemble = capture();
 
-  // coupe : on retire tout ce qui dépasse « coupe » mètres, vue plongeante
-  const h = Math.min(coupe, taille.y * 0.9);
-  renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), h)];
-  viser(new THREE.Vector3(0.55, 1.6, 0.9), h);
-  const vueCoupe = capture();
+  // coupes : une par niveau ; on retire tout ce qui dépasse la hauteur de coupe et, au-dessus du RDC, les niveaux inférieurs
+  const n = Math.max(1, Math.min(6, Math.round(niveaux) || 1));
+  const hNiv = taille.y / n;
+  const coupes = [];
+  for (let k = 0; k < n; k++) {
+    const base = n === 1 ? 0 : k * hNiv;
+    const h = n === 1 ? Math.min(coupe, taille.y * 0.9) : base + Math.min(coupe, hNiv * 0.8);
+    const plans = [new THREE.Plane(new THREE.Vector3(0, -1, 0), h)];
+    if (k > 0) plans.push(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(base - 0.15)));
+    renderer.clippingPlanes = plans;
+    viser(new THREE.Vector3(0.55, 1.6, 0.9), k > 0 ? base - 0.15 : 0, h);
+    coupes.push({ niveau: k, image: capture(), hauteur: h - base });
+  }
 
   renderer.dispose();
   scene.traverse((o) => { o.geometry?.dispose(); if (o.material) [].concat(o.material).forEach((m) => m.dispose()); });
-  return { ensemble, coupe: vueCoupe, hauteurCoupe: h, dimensions: { x: taille.x, y: taille.y, z: taille.z } };
+  return {
+    ensemble, coupes,
+    coupe: coupes[0].image, hauteurCoupe: coupes[0].hauteur, // compatibilité : première coupe
+    dimensions: { x: taille.x, y: taille.y, z: taille.z },
+  };
 }

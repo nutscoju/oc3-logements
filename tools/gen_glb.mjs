@@ -1,7 +1,7 @@
 // =============================================================================
 // Génère les « scans » d'exemple (modèles simples) au format GLB, sans dépendance.
 //   node tools/gen_glb.mjs
-// Sorties : site/media/scans/*.glb  et  site/media/docs/plan-*.svg (vue de dessus)
+// Sorties : site/media/scans/*.glb et site/media/docs/plan-*.svg : à déplacer dans donnees-initiales/fichiers/ puis importer (tools/importer_exemples.mjs)
 // Repère glTF : Y vers le haut, unités en mètres.
 // =============================================================================
 import { writeFileSync, mkdirSync } from 'node:fs';

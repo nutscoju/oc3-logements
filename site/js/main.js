@@ -1,8 +1,8 @@
 // =============================================================================
-// OC³ Logements — maquette (phase 1). Point d'entrée : état, routage, vues carte / liste, panneau.
+// OC³ Logements. Point d'entrée : état, routage, vues carte / liste, panneau, compte.
 // Routes (hash) : #/b/<id> · #/l/<id> · #/l/<id>/scan (scan 3D ouvert d'office, lien des QR codes du rapport)
-//                 #/b/nouveau · #/l/nouveau?b=<id>&scan=<url>
-//                 #/b/<id>/modifier · #/l/<id>/modifier
+//                 #/b/nouveau · #/l/nouveau?b=<id>&scan=<url> · #/b/<id>/modifier · #/l/<id>/modifier
+//                 #/connexion · #/inscription · #/lien/<jeton> · #/compte · #/favoris · #/mes-biens · #/admin/<onglet>
 // =============================================================================
 import { createStore } from './store.js';
 import { filtresVides, filtrer, renderFiltres, renderCouches, renderPanneau, majPanneau, majNbPanneau, majCompteurs, nbFiltresActifs } from './filters.js';
@@ -12,8 +12,11 @@ import { ficheBatiment, ficheLogement } from './fiche.js';
 import { formBatiment, formLogement } from './form.js';
 import { brancherRecherche } from './search.js';
 import { ouvrirExport } from './export.js';
+import { api } from './api.js';
+import { pageConnexion, pageInscription, pageLien, pageCompte, pageFavoris, pageMesBiens, libelleRole } from './compte.js';
+import { pageAdmin } from './admin.js';
 import { STATUTS, nomBatiment, rueDe, TYPES, niveauxBatiment, POI_CATS, POI_DEFAUT } from './model.js';
-import { $, esc, toast, menu, confirmer, barreStatuts, debounce } from './ui.js';
+import { $, esc, toast, menu, barreStatuts, debounce } from './ui.js';
 
 const lire = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const ecrire = (k, v) => { try { localStorage.setItem(k, v); } catch { /* rien */ } };
@@ -162,6 +165,20 @@ const ctx = {
   oublierEmprise: (b) => carte.oublierEmprise(b),
   proximite: (b) => (carte ? carte.poisAutour(b) : Promise.resolve(null)),
   exporter: (o) => ouvrirExport(o),
+  /** Après connexion (ou double authentification) : données du nouveau rôle, puis page de retour. */
+  async apresConnexion(retour = '') {
+    await store.recharger();
+    majEntete();
+    toast(`Connecté · ${libelleRole(store.moi)}`, 'ok');
+    ctx.aller(retour || '');
+  },
+  async deconnexion() {
+    try { await api('POST', '/auth/deconnexion'); } catch { /* déjà déconnecté */ }
+    await store.recharger();
+    majEntete();
+    toast('Déconnecté');
+    ctx.aller('');
+  },
   montrerPoi(poi) {
     setVue('carte');
     if (mobile()) ctx.fermer();
@@ -171,10 +188,12 @@ const ctx = {
 
 // ---------------------------------------------------------------- panneau latéral
 function nettoyer() { etat.nettoyer?.(); etat.nettoyer = null; }
-function ouvrir(rendu, type = 'fiche') {
+function ouvrir(rendu, type = 'fiche', { large = false } = {}) {
   const p = $('#panel'), c = $('#panel-content');
   nettoyer();
   p.dataset.type = type;
+  // pages d'administration en grand format ; sinon, le format choisi par l'utilisateur
+  p.classList.toggle('large', large || lire('cartepmr.panelGrand', '0') === '1');
   c.scrollTop = 0;
   etat.nettoyer = rendu(c) || null;
   if (!p.classList.contains('on')) {
@@ -203,7 +222,18 @@ function router() {
   const params = Object.fromEntries(new URLSearchParams(qs || ''));
   if (mobile()) document.body.classList.remove('filtres-on');
 
+  // double authentification en attente : on la termine avant tout
+  if (store.attente && !['connexion', 'lien'].includes(t)) { ctx.aller('#/connexion'); return; }
   if (!t) { fermerPanneau(); selectionner(null); return; }
+  const pages = { connexion: pageConnexion, inscription: pageInscription, compte: pageCompte, favoris: pageFavoris, 'mes-biens': pageMesBiens };
+  if (pages[t]) { selectionner(null); ouvrir((el) => pages[t](el, ctx, params), 'page', { large: t === 'mes-biens' }); return; }
+  if (t === 'lien' && id) { selectionner(null); ouvrir((el) => pageLien(el, ctx, id), 'page'); return; }
+  if (t === 'admin') { selectionner(null); ouvrir((el) => pageAdmin(el, ctx, id), 'page', { large: true }); return; }
+  if ((id === 'nouveau' || act === 'modifier') && !store.peutCreer()) {
+    toast(store.moi ? 'Réservé aux comptes entreprise / propriétaire' : 'Se connecter pour gérer des biens', 'err');
+    ctx.aller(store.moi ? '#/compte' : `#/connexion?retour=${encodeURIComponent(location.hash)}`);
+    return;
+  }
   if (t === 'b' && id === 'nouveau') { selectionner(null); ouvrir((el) => formBatiment(el, null, ctx, params), 'form'); return; }
   if (t === 'l' && id === 'nouveau') { selectionner(params.b || null); ouvrir((el) => formLogement(el, null, ctx, params), 'form'); return; }
 
@@ -211,7 +241,7 @@ function router() {
     const b = store.getBatiment(id);
     if (!b) return introuvable();
     selectionner(b.id);
-    if (act === 'modifier') ouvrir((el) => formBatiment(el, b, ctx), 'form');
+    if (act === 'modifier' && b._droits?.modifier) ouvrir((el) => formBatiment(el, b, ctx), 'form');
     else ouvrir((el) => ficheBatiment(el, b, ctx));
     return;
   }
@@ -220,7 +250,7 @@ function router() {
     const b = l && store.getBatiment(l.batimentId);
     if (!l || !b) return introuvable();
     selectionner(b.id);
-    if (act === 'modifier') ouvrir((el) => formLogement(el, l, ctx), 'form');
+    if (act === 'modifier' && l._droits?.modifier) ouvrir((el) => formLogement(el, l, ctx), 'form');
     else ouvrir((el) => ficheLogement(el, l, b, ctx, { scan: act === 'scan' }));
     return;
   }
@@ -335,18 +365,21 @@ function brancherEntete() {
     { titre: 'Affichage' },
     { label: `Thème ${NOM_THEME[etat.theme]}`, desc: 'Automatique, clair ou sombre', icon: { auto: 'auto', light: 'sun', dark: 'moon' }[etat.theme], action: changerTheme },
     { label: 'Exporter la liste', desc: 'Logements filtrés, format CSV', icon: 'download', action: () => { setVue('liste'); $('#csvBtn')?.click(); } },
-    { label: 'À propos', desc: 'Données, stockage, phase 2', icon: 'info', action: aPropos },
-    '-',
-    { label: 'Réinitialiser la démo', desc: 'Efface les ajouts faits dans ce navigateur', icon: 'reset', danger: true, action: async () => {
-      if (!store.hasLocalChanges()) { toast('Aucune modification locale à effacer'); return; }
-      if (await confirmer('Tous les ajouts et modifications faits dans ce navigateur seront effacés. Les exemples d’origine seront rétablis.', { titre: 'Réinitialiser la démo', ok: 'Réinitialiser', danger: true })) {
-        await store.reset();
-        effacerFiltres();
-        ctx.aller('');
-        toast('Démo réinitialisée', 'ok');
-      }
-    } },
+    { label: 'À propos', desc: 'Données, comptes, stockage', icon: 'info', action: aPropos },
   ]));
+  $('#btnCompte').addEventListener('click', (e) => {
+    const m = store.moi;
+    if (!m) { ctx.aller(`#/connexion?retour=${encodeURIComponent(location.hash)}`); return; }
+    menu(e.currentTarget, [
+      { titre: `${m.nom || m.email} · ${libelleRole(m)}` },
+      { label: 'Mon compte', desc: m.email, icon: 'user', action: () => ctx.aller('#/compte') },
+      { label: 'Mes favoris', desc: `${m.favoris.length} logement${m.favoris.length > 1 ? 's' : ''}`, icon: 'star', action: () => ctx.aller('#/favoris') },
+      ...(m.role === 'pro' ? [{ label: 'Mes biens', desc: m.organisation?.nom || 'Bâtiments et logements', icon: 'building', action: () => ctx.aller('#/mes-biens') }] : []),
+      ...(m.role === 'admin' ? [{ label: 'Administration', desc: 'Comptes, demandes, journal', icon: 'shield', action: () => ctx.aller('#/admin') }, { label: 'Tous les biens', desc: 'Brouillons, publication, corbeille', icon: 'building', action: () => ctx.aller('#/mes-biens') }] : []),
+      '-',
+      { label: 'Se déconnecter', icon: 'logout', action: () => ctx.deconnexion() },
+    ]);
+  });
   $('#btnFiltres').addEventListener('click', () => afficherFiltres(true));
   $('#btnFiltresFermer').addEventListener('click', () => afficherFiltres(false));
   $('#sidebar').addEventListener('click', (e) => {
@@ -367,6 +400,18 @@ function brancherEntete() {
   });
 }
 
+/** En-tête selon le rôle : bouton de compte, bouton « Nouveau » réservé aux entreprises, propriétaires et admins. */
+function majEntete() {
+  const m = store.moi;
+  const b = $('#btnCompte');
+  b.classList.toggle('primary', false);
+  b.classList.toggle('connecte', !!m);
+  b.innerHTML = m ? `<span class="avatar" aria-hidden="true">${esc((m.nom || m.email).trim().slice(0, 1).toUpperCase())}</span><span class="lbl-txt">${esc(m.nom || m.email.split('@')[0])}</span>` : '<span class="lbl-txt">Se connecter</span>';
+  b.setAttribute('aria-label', m ? `Compte : ${m.email}` : 'Se connecter');
+  $('#btnAjout').hidden = !store.peutCreer();
+  document.body.dataset.role = store.role();
+}
+
 function aPropos() {
   const d = document.createElement('dialog');
   d.className = 'modal wide';
@@ -375,8 +420,8 @@ function aPropos() {
     <p>Recensement des logements PMR (adaptés, en travaux, en projet) : carte, fiches, photos et scans 3D.</p>
     <ul>
       <li><b>Données fictives</b> : adresses d’exemple, contacts et statuts inventés (numéros de téléphone dans les plages réservées à la fiction).</li>
-      <li><b>Stockage local</b> : les ajouts et modifications restent dans ce navigateur (localStorage et IndexedDB). Aucune donnée n’est envoyée à un serveur.</li>
-      <li><b>Version suivante</b> : base de données partagée (Cloudflare D1), stockage des fichiers (R2), accès réservé (Cloudflare Access) et envoi direct depuis l’extension SketchUp.</li>
+      <li><b>Comptes</b> : sans compte, seuls les logements disponibles sont visibles (scan en aperçu). Un compte gratuit donne accès aux scans 3D et aux favoris. Les entreprises et propriétaires, validés par un administrateur, gèrent leurs biens.</li>
+      <li><b>Stockage</b> : base de données Cloudflare D1 et fichiers privés Cloudflare R2. Les scans ne sont pas téléchargeables.</li>
     </ul>
     <p class="meta small">Fond de carte © OpenFreeMap, © OpenMapTiles, © contributeurs OpenStreetMap · Géocodage : Géoplateforme IGN.</p>
     <div class="row end"><button class="btn primary" value="ok">Fermer</button></div></form>`;
@@ -395,7 +440,7 @@ async function demarrer() {
   try {
     await store.load();
   } catch (e) {
-    $('#resultats').innerHTML = `<div class="empty">Chargement des données impossible : ${esc(e.message)}.<br>Le site doit être servi par un serveur local (voir NOTES.md).</div>`;
+    $('#resultats').innerHTML = `<div class="empty">Chargement des données impossible : ${esc(e.message)}.<br>En local, lancer le site avec « npm run dev » (voir NOTES.md).</div>`;
     return;
   }
   if (!window.maplibregl) {
@@ -421,8 +466,9 @@ async function demarrer() {
   });
   dessinerFiltres();
   renderCouches($('#couches'), etat.pois, () => { sauverPois(); carte?.setPois(etat.pois); });
+  majEntete();
   store.on(() => {
-    if (!store.persistant) toast('Stockage local plein : la modification ne sera pas conservée', 'err');
+    majEntete();
     dessinerFiltres();
     rafraichir();
     // une fiche affichée peut avoir disparu (suppression, réinitialisation) : on la réévalue

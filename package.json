@@ -1,0 +1,14 @@
+{
+  "name": "oc3-logements",
+  "private": true,
+  "description": "OC³ Logements : site (site/), API Cloudflare Pages Functions (functions/, serveur/), base D1 (migrations/)",
+  "scripts": {
+    "dev": "wrangler pages dev --port 8788 --ip 127.0.0.1",
+    "db:migrer": "wrangler d1 migrations apply oc3-logements --local",
+    "db:exemples": "node tools/importer_exemples.mjs --local"
+  },
+  "devDependencies": {
+    "wrangler": "^4.164.0"
+  },
+  "type": "module"
+}
