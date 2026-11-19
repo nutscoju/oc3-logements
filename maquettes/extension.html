@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OC³ Logements · extension SketchUp · 4 pistes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --navy: #0f1b2d; --blue: #1f6feb; --blued: #174ea6; --green: #16a34a; --amber: #f59e0b; --violet: #7c3aed; --mut: #5b6576; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ecf1; font: 13px/1.4 "Segoe UI", system-ui, sans-serif; color: #111827; }
+  .page { max-width: 1320px; margin: 0 auto; padding: 26px 22px 70px; }
+  .page > h1 { margin: 0 0 4px; font: 700 22px "Manrope", sans-serif; }
+  .page > p { margin: 0 0 22px; color: #4b5563; max-width: 900px; }
+  .piste { background: #fff; border-radius: 16px; box-shadow: 0 8px 26px rgba(15, 23, 42, .08); margin-bottom: 26px; padding: 18px 20px 22px; }
+  .piste-h { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+  .piste-h .k { width: 30px; height: 30px; border-radius: 8px; background: var(--navy); color: #fff; display: grid; place-items: center; font: 800 15px "Manrope", sans-serif; }
+  .piste-h h2 { margin: 0; font: 700 18px "Manrope", sans-serif; }
+  .piste > p { margin: 0 0 16px 42px; color: #4b5563; max-width: 980px; }
+  .duo { display: flex; gap: 22px; flex-wrap: wrap; padding-left: 42px; }
+  .ecran { display: flex; flex-direction: column; gap: 8px; }
+  .ecran > span { font-size: 11.5px; color: #8a93a3; }
+  sup { font-size: .58em; vertical-align: .7em; line-height: 0; margin-left: .03em; }
+
+  /* ---------------------------------------------------------------- éléments communs du panneau */
+  .pn { width: 380px; height: 760px; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .12), 0 10px 30px rgba(15, 23, 42, .14); border: 1px solid #dfe3e8; position: relative; }
+  .pn .mn { flex: 1; min-height: 0; overflow: hidden; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .pn .lb { font-size: 10.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: #6b7280; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+  .pn .lb a { text-transform: none; letter-spacing: 0; font-weight: 600; color: var(--blue); }
+  .pn .row { display: flex; align-items: center; gap: 8px; }
+  .pn .grow { flex: 1; min-width: 0; }
+  .pn .meta { color: #6b7280; font-size: 12px; }
+  .pn .btn { height: 34px; padding: 0 12px; border: 1px solid #d9dee5; border-radius: 8px; background: #fff; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+  .pn .path { height: 34px; border: 1px solid #d9dee5; border-radius: 8px; display: flex; align-items: center; gap: 8px; padding: 0 10px; color: #374151; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pn .files { border: 1px solid #e4e7ec; border-radius: 10px; overflow: hidden; }
+  .pn .file { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-bottom: 1px solid #eef0f3; }
+  .pn .file:last-child { border-bottom: 0; }
+  .pn .cb { width: 15px; height: 15px; border-radius: 4px; background: var(--blue); flex: none; display: grid; place-items: center; }
+  .pn .cb svg { display: block; }
+  .pn .sel { height: 26px; padding: 0 22px 0 8px; border: 1px solid #d9dee5; border-radius: 6px; font-size: 12px; font-weight: 600; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 6px center; display: inline-flex; align-items: center; }
+  .pn .sel.big { height: 34px; width: 100%; font-size: 13px; padding-left: 10px; }
+  .pn .opt { display: flex; align-items: center; gap: 10px; padding: 7px 0; }
+  .pn .opt b { display: block; font-weight: 600; }
+  .pn .sw { width: 32px; height: 18px; border-radius: 9px; background: var(--blue); position: relative; flex: none; }
+  .pn .sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .pn .seg { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 9px; background: #eef1f5; gap: 3px; }
+  .pn .seg span { height: 30px; border-radius: 7px; display: grid; place-items: center; font-weight: 600; color: #4b5563; font-size: 12.5px; }
+  .pn .seg .on { background: #fff; color: #111827; box-shadow: 0 1px 2px rgba(15, 23, 42, .15); }
+  .pn .ok { display: inline-flex; align-items: center; gap: 6px; color: #146c2e; font-weight: 600; }
+  .pn .fcard { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #e4e7ec; border-radius: 10px; }
+  .pn .fcard .ic { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; flex: none; }
+  .pn .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pn .ft { padding: 10px 16px 14px; border-top: 1px solid #e8ebef; display: flex; flex-direction: column; gap: 8px; background: #fff; }
+  .pn .ft .toast { text-align: center; font-size: 12px; color: #6b7280; }
+  .pn .cta { height: 42px; border-radius: 10px; background: var(--blue); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+
+  /* ---------------------------------------------------------------- A · Clair OC³ */
+  .v-a .hd { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+  .v-a .hd .nm { font: 800 15px "Manrope", sans-serif; letter-spacing: -.01em; }
+  .v-a .hd .sub { font-size: 11.5px; color: #6b7280; }
+  .v-a .hd .help { margin-left: auto; width: 32px; height: 32px; border: 1px solid #e1e5ea; border-radius: 8px; display: grid; place-items: center; color: #6b7280; }
+  .v-a .st { display: grid; grid-template-columns: repeat(5, 1fr); padding: 0 8px; border-bottom: 1px solid #e8ebef; }
+  .v-a .s { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0 9px; color: #6b7280; font-size: 11.5px; border-bottom: 2px solid transparent; }
+  .v-a .s .k { width: 20px; height: 20px; border-radius: 10px; background: #eef1f5; display: grid; place-items: center; font-size: 10.5px; font-weight: 700; }
+  .v-a .s.done .k { background: #e6f4ea; color: #146c2e; }
+  .v-a .s.on { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+  .v-a .s.on .k { background: var(--blue); color: #fff; }
+  .v-a .mn { background: #fff; }
+
+  /* ---------------------------------------------------------------- B · Bandeau marine */
+  .v-b { background: #f3f5f8; }
+  .v-b .hd { background: linear-gradient(135deg, #0f1b2d 0%, #16294a 100%); color: #fff; padding: 16px 16px 12px; display: flex; align-items: center; gap: 11px; }
+  .v-b .hd .tile { width: 40px; height: 40px; border-radius: 10px; background: rgba(255, 255, 255, .08); display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .12); }
+  .v-b .hd .nm { font: 800 16px "Manrope", sans-serif; }
+  .v-b .hd .sub { font-size: 11.5px; color: #9fb0cc; }
+  .v-b .hd .help { margin-left: auto; width: 30px; height: 30px; border-radius: 8px; background: rgba(255, 255, 255, .1); display: grid; place-items: center; color: #cfdaf0; }
+  .v-b .st { background: #16294a; padding: 0 16px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .v-b .st .bar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .v-b .st .bar i { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .16); }
+  .v-b .st .bar i.done { background: #4ade80; }
+  .v-b .st .bar i.on { background: #60a5fa; }
+  .v-b .st .lbls { display: grid; grid-template-columns: repeat(5, 1fr); font-size: 11px; color: #8ea2c4; }
+  .v-b .st .lbls span.on { color: #fff; font-weight: 700; }
+  .v-b .st .lbls span.done { color: #a7f3c0; }
+  .v-b .mn { background: #f3f5f8; gap: 10px; }
+  .v-b .sc { background: #fff; border-radius: 12px; padding: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, .06); border: 1px solid #e6e9ee; }
+  .v-b .ft { background: #fff; }
+  .v-b .cta { background: linear-gradient(135deg, #1f6feb, #3b82f6); box-shadow: 0 6px 14px rgba(31, 111, 235, .3); }
+
+  /* ---------------------------------------------------------------- C · Rail d'étapes */
+  .v-c { flex-direction: row; }
+  .v-c .rail { width: 64px; background: #f6f7f9; border-right: 1px solid #e6e9ee; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 6px; flex: none; }
+  .v-c .rail .lg { margin-bottom: 10px; }
+  .v-c .rail .s { width: 52px; padding: 7px 0; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: #6b7280; font-size: 10px; font-weight: 600; position: relative; }
+  .v-c .rail .s .ic { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; }
+  .v-c .rail .s.on { background: #fff; color: var(--blue); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+  .v-c .rail .s.done::after { content: ""; position: absolute; right: 7px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--green); border: 2px solid #f6f7f9; }
+  .v-c .rail .sp { flex: 1; }
+  .v-c .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .v-c .hd { padding: 14px 14px 10px; border-bottom: 1px solid #eef0f3; }
+  .v-c .hd .eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--blue); }
+  .v-c .hd .ti { font: 800 18px "Manrope", sans-serif; letter-spacing: -.01em; }
+  .v-c .hd .sub { font-size: 11.5px; color: #6b7280; }
+  .v-c .mn { padding: 12px 14px; }
+  .v-c .ft { padding: 10px 14px 14px; }
+  .v-c .brandbar { font: 700 10.5px "Manrope", sans-serif; color: #9aa3b2; writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .06em; }
+
+  /* ---------------------------------------------------------------- D · Couleurs du logo */
+  .v-d .hd { padding: 16px 16px 6px; display: flex; gap: 12px; align-items: center; background:
+      radial-gradient(120px 80px at 100% 0%, rgba(124, 58, 237, .10), transparent 70%),
+      radial-gradient(140px 90px at 0% 100%, rgba(22, 163, 74, .10), transparent 70%), #fff; }
+  .v-d .hd .nm { font: 800 17px "Manrope", sans-serif; letter-spacing: -.02em; }
+  .v-d .hd .nm em { font-style: normal; color: var(--blue); }
+  .v-d .hd .sub { font-size: 11.5px; color: #6b7280; }
+  .v-d .hd .help { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; background: #f1f3f6; display: grid; place-items: center; color: #6b7280; }
+  .v-d .st { display: flex; align-items: flex-start; padding: 12px 16px 12px; gap: 0; }
+  .v-d .s { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 11px; color: #6b7280; position: relative; }
+  .v-d .s::before { content: ""; position: absolute; top: 12px; left: calc(-50% + 14px); right: calc(50% + 14px); height: 3px; border-radius: 2px; background: #e5e8ed; }
+  .v-d .s:first-child::before { display: none; }
+  .v-d .s.done::before, .v-d .s.on::before { background: var(--c); }
+  .v-d .s .k { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font: 800 11.5px "Manrope", sans-serif; background: #f1f3f6; color: #9aa3b2; transform: rotate(45deg); }
+  .v-d .s .k > * { transform: rotate(-45deg); }
+  .v-d .s.done .k { background: var(--c); color: #fff; }
+  .v-d .s.on .k { background: #fff; color: var(--c); box-shadow: 0 0 0 2.5px var(--c); }
+  .v-d .s.on { color: #111827; font-weight: 700; }
+  .v-d .mn { padding-top: 6px; }
+  .v-d .sc { border-left: 3px solid var(--c, #e5e8ed); padding-left: 11px; }
+  .v-d .cta { background: #111827; }
+  .v-d .cta span { display: inline-flex; gap: 8px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Extension SketchUp · 4 pistes visuelles</h1>
+  <p>Mêmes fonctions, mêmes réglages : seule la présentation change. Chaque piste est montrée sur deux onglets (Importer et Envoyer). Le nom OC³ Logements et le logo « Étages » sont repris du site.</p>
+  <div id="pistes"></div>
+</div>
+<script>
+  const LOGO = (s = 30) => `<svg width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 30 52 40 32 50 12 40Z" fill="#86efac"/><path d="M12 40 32 50v7L12 47Z" fill="#16a34a"/><path d="M32 50 52 40v7L32 57Z" fill="#118a3c"/><path d="M21 45.2 26 47.7V54l-5-2.5Z" fill="#fff"/><path d="M32 21 52 31 32 41 12 31Z" fill="#fde68a"/><path d="M12 31 32 41v7L12 38Z" fill="#f59e0b"/><path d="M32 41 52 31v7L32 48Z" fill="#d48806"/><path d="M32 12 52 22 32 32 12 22Z" fill="#ddd6fe"/><path d="M12 22 32 32v7L12 29Z" fill="#7c3aed"/><path d="M32 32 52 22v7L32 39Z" fill="#6527c9"/><path d="M32 3 52 13 32 23 12 13Z" fill="#bcd5ff"/><path d="M12 13 32 23v7L12 20Z" fill="#1f6feb"/><path d="M32 23 52 13v7L32 30Z" fill="#174ea6"/></svg>`;
+  const ic = (p, s = 16, w = 2, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  const P = {
+    help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"/><path d="M12 17h.01"/>',
+    check: '<path d="M5 12l5 5 9-10"/>',
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    import: '<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 21h16"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+    move: '<path d="M12 2v20M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5M7 7l5-5 5 5M7 17l5 5 5-5"/>',
+    shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.2 7.5 9.5 4.4-1.3 7.5-4.9 7.5-9.5V6Z"/><path d="M9 12l2 2 4-4"/>',
+    send: '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>',
+    cube: '<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>',
+    file: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3"/>',
+  };
+  const ETAPES = [['Importer', P.import, '#16a34a'], ['Relier', P.link, '#f59e0b'], ['Ajuster', P.move, '#7c3aed'], ['Contrôler', P.shield, '#1f6feb'], ['Envoyer', P.send, '#0f1b2d']];
+  const CB = `<span class="cb">${ic(P.check, 11, 3.4, '#fff')}</span>`;
+
+  // contenu des deux onglets (commun aux 4 pistes)
+  const IMPORTER = (sc) => `
+    <div class="${sc}"><div class="lb">Dossier des scans</div>
+      <div class="row"><div class="path grow">${ic(P.folder, 15, 2, '#6b7280')}D:\\Scans\\Hennebont\\Triplex</div><span class="btn">Choisir…</span></div></div>
+    <div class="${sc}"><div class="lb">Fichiers · 3 trouvés <a>Tout décocher</a></div>
+      <div class="files">${[['Scan_RDC.skp', '142 Mo', 'RDC'], ['Scan_R+1.skp', '128 Mo', 'R+1'], ['Scan_R+2.skp', '96 Mo', 'R+2']].map(([n, t, l]) => `<div class="file">${CB}<span class="grow"><b>${n}</b><div class="meta">${t}</div></span><span class="meta">Niveau</span><span class="sel">${l}</span></div>`).join('')}</div></div>
+    <div class="${sc}"><div class="lb">Options</div>
+      ${[['Redresser automatiquement', 'Remet le sol de chaque scan à l’horizontale'], ['Une balise par niveau', 'Afficher ou masquer un étage d’un clic'], ['Verrouiller la référence', 'Le bloc de référence ne bouge pas']].map(([a, b]) => `<div class="opt"><span class="grow"><b>${a}</b><span class="meta">${b}</span></span><span class="sw"></span></div>`).join('')}</div>`;
+  const ENVOYER = (sc) => `
+    <div class="${sc}"><div class="lb">Site OC³ Logements</div>
+      <div class="row"><span class="ok">${ic(P.check, 14, 3)}corentin@exemple.example</span><span class="grow"></span><a style="color:#1f6feb;font-weight:600">Tester</a></div>
+      <div class="meta" style="margin-top:4px">${ic(P.key, 12, 2, '#9aa3b2')} Clé enregistrée · oc3_x7Kp2mQa…</div></div>
+    <div class="${sc}"><div class="lb">Logement</div>
+      <div class="seg"><span class="on">Bâtiment existant</span><span>Nouveau bâtiment</span></div>
+      <div class="sel big" style="margin-top:8px">Maison de ville · Hennebont</div>
+      <div class="meta" style="margin-top:6px">Niveaux des blocs : RDC → R+2 (3 niveaux)</div></div>
+    <div class="${sc}"><div class="lb">Scan à envoyer</div>
+      <div class="fcard"><span class="ic" style="background:#eef4ff;color:#1f6feb">${ic(P.cube, 18)}</span><span class="grow"><b>Triplex_Hennebont_web.glb</b><div class="meta">11,5 Mo · prêt à envoyer</div></span></div>
+      <div class="grid2" style="margin-top:8px"><span class="btn">Exporter le modèle</span><span class="btn">Choisir un fichier…</span></div></div>
+    <div class="${sc}"><div class="lb">Documents</div>
+      <div class="opt" style="padding:0"><span class="grow"><b>Joindre le fichier SketchUp</b><span class="meta">Triplex Hennebont.skp · 18 Mo</span></span>${CB}</div></div>`;
+
+  const MODELE = 'Triplex Hennebont.skp';
+  const etat = (onglet) => ETAPES.map(([t], i) => (i < 2 ? 'done' : (onglet === 'importer' ? i === 0 : i === 4) ? 'on' : 'todo')).map((e, i) => (onglet === 'importer' && i === 0 ? 'on' : e));
+
+  const PISTES = {
+    a: {
+      titre: 'Clair OC³', desc: 'L’évolution du panneau actuel : même structure, en-tête à la marque (logo, nom en Manrope), étapes numérotées avec pastilles, sections aérées. La plus proche de ce que vous connaissez.',
+      rendu: (o) => `<div class="pn v-a">
+        <div class="hd">${LOGO(34)}<div><div class="nm">OC<sup>3</sup> Logements</div><div class="sub">Assemblage scans · ${MODELE}</div></div><span class="help">${ic(P.help, 16)}</span></div>
+        <div class="st">${ETAPES.map(([t], i) => { const e = etat(o)[i]; return `<div class="s ${e}"><span class="k">${e === 'done' ? ic(P.check, 11, 3.4) : i + 1}</span>${t}</div>`; }).join('')}</div>
+        <div class="mn">${o === 'importer' ? IMPORTER('sc') : ENVOYER('sc')}</div>
+        <div class="ft"><div class="toast">${o === 'importer' ? '3 fichiers prêts à importer' : 'Connecté au site'}</div><div class="cta">${o === 'importer' ? 'Importer 3 fichiers' : 'Envoyer au site'}</div></div></div>`,
+    },
+    b: {
+      titre: 'Bandeau marine', desc: 'Un en-tête bleu nuit à la marque avec barre de progression en 5 segments (vert = fait), contenu en cartes blanches sur fond gris clair, bouton principal en dégradé. Plus « application ».',
+      rendu: (o) => `<div class="pn v-b">
+        <div class="hd"><span class="tile">${LOGO(30)}</span><div><div class="nm">OC<sup>3</sup> Logements</div><div class="sub">Assemblage scans · ${MODELE}</div></div><span class="help">${ic(P.help, 15)}</span></div>
+        <div class="st"><div class="bar">${etat(o).map((e) => `<i class="${e}"></i>`).join('')}</div><div class="lbls">${ETAPES.map(([t], i) => `<span class="${etat(o)[i]}">${i + 1}. ${t}</span>`).join('')}</div></div>
+        <div class="mn">${o === 'importer' ? IMPORTER('sc') : ENVOYER('sc')}</div>
+        <div class="ft"><div class="toast">${o === 'importer' ? '3 fichiers prêts à importer' : 'Connecté au site'}</div><div class="cta">${o === 'importer' ? 'Importer 3 fichiers' : 'Envoyer au site'}</div></div></div>`,
+    },
+    c: {
+      titre: 'Rail d’étapes', desc: 'Les étapes passent dans une colonne d’icônes à gauche (logo en haut, pastille verte quand c’est fait) ; le titre de l’étape s’affiche en grand. Libère de la hauteur, allure d’outil professionnel.',
+      rendu: (o) => `<div class="pn v-c">
+        <div class="rail"><span class="lg">${LOGO(34)}</span>${ETAPES.map(([t, p], i) => { const e = etat(o)[i]; return `<div class="s ${e}"><span class="ic">${ic(p, 18)}</span>${t}</div>`; }).join('')}<span class="sp"></span><span class="brandbar">OC³ LOGEMENTS</span></div>
+        <div class="main">
+          <div class="hd"><div class="eyebrow">Étape ${o === 'importer' ? '1' : '5'} sur 5</div><div class="ti">${o === 'importer' ? 'Importer les scans' : 'Envoyer au site'}</div><div class="sub">${MODELE}</div></div>
+          <div class="mn">${o === 'importer' ? IMPORTER('sc') : ENVOYER('sc')}</div>
+          <div class="ft"><div class="toast">${o === 'importer' ? '3 fichiers prêts à importer' : 'Connecté au site'}</div><div class="cta">${o === 'importer' ? 'Importer 3 fichiers' : 'Envoyer au site'}</div></div>
+        </div></div>`,
+    },
+    d: {
+      titre: 'Couleurs du logo', desc: 'Chaque étape prend une couleur du logo « Étages » (vert, ambre, violet, bleu) : frise de losanges reliés, sections marquées d’un filet de la couleur de l’étape, bouton principal noir. La plus graphique.',
+      rendu: (o) => { const c = ETAPES[o === 'importer' ? 0 : 4][2]; return `<div class="pn v-d">
+        <div class="hd">${LOGO(38)}<div><div class="nm">OC<sup>3</sup> <em>Logements</em></div><div class="sub">Assemblage scans · ${MODELE}</div></div><span class="help">${ic(P.help, 15)}</span></div>
+        <div class="st">${ETAPES.map(([t, , col], i) => { const e = etat(o)[i]; return `<div class="s ${e}" style="--c:${col}"><span class="k"><span>${e === 'done' ? ic(P.check, 12, 3.4) : i + 1}</span></span>${t}</div>`; }).join('')}</div>
+        <div class="mn" style="--c:${c}">${o === 'importer' ? IMPORTER('sc') : ENVOYER('sc')}</div>
+        <div class="ft"><div class="toast">${o === 'importer' ? '3 fichiers prêts à importer' : 'Connecté au site'}</div><div class="cta"><span>${ic(o === 'importer' ? P.import : P.send, 16, 2.2)}${o === 'importer' ? 'Importer 3 fichiers' : 'Envoyer au site'}</span></div></div></div>`; },
+    },
+  };
+  document.getElementById('pistes').innerHTML = Object.entries(PISTES).map(([k, p]) => `
+    <section class="piste" id="piste-${k}"><div class="piste-h"><span class="k">${k.toUpperCase()}</span><h2>${p.titre}</h2></div><p>${p.desc}</p>
+      <div class="duo"><div class="ecran"><span>Onglet 1 · Importer</span>${p.rendu('importer')}</div><div class="ecran"><span>Onglet 5 · Envoyer</span>${p.rendu('envoyer')}</div></div></section>`).join('');
+</script>
+</body>
+</html>

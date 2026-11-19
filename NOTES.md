@@ -301,6 +301,13 @@ aperçus calculés). **À tester dans SketchUp** : l'export GLB par `model.expor
 
 Plus tard, éventuellement : copie vers Google Drive ou GeoCassini, selon leurs API.
 
+**Version 2.3 (19/11/2026) : visuel seul, fonctions inchangées.** Choisi par Corentin parmi 4 maquettes
+(`maquettes/extension.html`, piste D « couleurs du logo » avec le bandeau de la piste B, en noir) : bandeau noir
+avec le logo « Étages » et « OC³ Logements », frise d'étapes en losanges aux couleurs des tranches du logo (vert,
+ambre, violet, bleu, blanc), filet de la couleur de l'étape à gauche de chaque section, bouton principal noir (clair
+en mode sombre). Police Manrope pour le titre si Internet est disponible, sinon police système.
+Paquet installable : `exports/assemblage_scans_2.3.0.rbz` (non suivi par Git).
+
 ## Pistes ensuite
 
 - Arrêter la liste des champs PMR (largeurs de passage, douche, WC, stationnement…) → filtres avancés.

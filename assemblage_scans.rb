@@ -22,7 +22,7 @@ require 'uri'
 module CN
   module AssemblageScans
 
-    VERSION = '2.2.0'.freeze
+    VERSION = '2.3.0'.freeze
     SITE_OC3 = 'https://oc3-logements.pages.dev'.freeze # site OC³ Logements (modifiable dans l'onglet Envoyer)
     LIMITE_SCAN = 24 * 1024 * 1024                         # taille maximale d'un scan envoyé (stockage du site)
     PREFS   = 'CN_AssemblageScans'.freeze
@@ -1145,7 +1145,7 @@ module CN
           end
           init_state
           @dlg = UI::HtmlDialog.new(
-            dialog_title: 'Assemblage scans',
+            dialog_title: 'OC³ Logements · Assemblage scans',
             preferences_key: 'CN_AssemblageScans_Panel',
             scrollable: false,
             resizable: true,
@@ -2523,7 +2523,8 @@ module CN
       <html lang="fr">
       <head>
       <meta charset="utf-8">
-      <title>Assemblage scans</title>
+      <title>OC³ Logements · Assemblage scans</title>
+      <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
       <style>
         :root{--bg:#fff;--fg:#1b1f24;--mut:#5b6270;--line:#e2e5ea;--line2:#eef0f3;--soft:#f6f7f9;--seg:#eef0f3;--card:#fff;
           --acc:#1f6feb;--accd:#174ea6;--accs:#f0f5ff;--accs2:#f7faff;--segacc:#e3eaf6;--ok:#146c2e;--oks:#e6f4ea;
@@ -2537,25 +2538,40 @@ module CN
         body{font:13px/1.4 "Segoe UI",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg);
           display:flex;flex-direction:column;overflow:hidden}
         button,input,select{font:inherit;color:inherit}
-        header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px}
-        .title{font-size:15px;font-weight:650;letter-spacing:-.01em}
+        header{display:flex;align-items:center;gap:11px;padding:14px 16px 8px;background:linear-gradient(180deg,#0a0d13 0%,#10141c 100%);color:#fff}
+        header .logo{width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;flex:none}
+        .hdtxt{flex:1;min-width:0}
+        .title{font:800 16px/1.2 "Manrope","Segoe UI",sans-serif;letter-spacing:-.015em;color:#fff}
+        .title em{font-style:normal;color:#8db8ff}
+        .title sup{font-size:.58em;vertical-align:.7em;line-height:0;margin-left:.03em}
         .sub{font-size:12px;color:var(--mut)}
-        nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:0 10px;border-bottom:1px solid var(--line)}
+        header .sub{font-size:11.5px;color:#9aa3b2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        header .iconbtn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);color:#d3d9e4}
+        header .iconbtn:hover{background:rgba(255,255,255,.15)}
+        nav{display:flex;align-items:flex-start;padding:6px 10px 13px;background:#10141c}
         .col{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
         .txt{height:34px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);width:100%;color:var(--fg)}
         .txt:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px rgba(31,111,235,.12)}
         .envdet summary{cursor:pointer;font-size:12px;color:var(--mut)}
         .envdet[open] summary{margin-bottom:8px}
-        nav button{display:flex;align-items:center;justify-content:center;gap:5px;padding:10px 0 9px;border:0;
-          border-bottom:2px solid transparent;background:none;color:var(--mut);font-size:12.5px;cursor:pointer}
-        nav button.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:600}
-        .num{width:16px;height:16px;border-radius:8px;background:var(--seg);font-size:10px;display:flex;align-items:center;justify-content:center}
-        nav button.on .num{background:var(--acc);color:#fff}
-        .num.done{background:var(--oks);color:var(--ok)}
+        nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px 0;border:0;background:none;
+          color:#8b93a3;font-size:11.5px;cursor:pointer;position:relative}
+        nav button::before{content:"";position:absolute;top:15px;left:calc(-50% + 17px);right:calc(50% + 17px);height:3px;border-radius:2px;background:rgba(255,255,255,.13)}
+        nav button:first-child::before{display:none}
+        nav button.done::before,nav button.on::before{background:var(--c)}
+        nav button.done{color:#c9d1dd}
+        nav button.on{color:#fff;font-weight:700}
+        nav button:hover{color:#fff}
+        .num{width:24px;height:24px;margin-top:4px;border-radius:7px;background:rgba(255,255,255,.09);color:#8b93a3;
+          font:800 11px "Manrope","Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;transform:rotate(45deg)}
+        .num>span{transform:rotate(-45deg);display:flex}
+        .num.done{background:var(--c);color:#10141c}
+        nav button.on .num{background:#10141c;color:var(--c);box-shadow:0 0 0 2.5px var(--c)}
         main{flex:1;min-height:0;overflow:auto;padding:16px 18px}
         .pane{display:none;flex-direction:column;gap:16px}
         .pane.on{display:flex}
         section{display:flex;flex-direction:column;gap:8px}
+        .pane>section{border-left:3px solid var(--c2,var(--line));padding-left:11px}
         .lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
         .row{display:flex;align-items:center;gap:8px}
         .between{justify-content:space-between}
@@ -2571,7 +2587,9 @@ module CN
         .btn:hover:not(:disabled){border-color:var(--acc)}
         .btn.on{border-color:var(--acc);background:var(--accs);color:var(--accd);font-weight:600}
         .btn.acc{border-color:var(--acc);color:var(--accd);font-weight:600}
-        .btn.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+        .btn.primary{background:#111827;border-color:#111827;color:#fff;font-weight:600}
+        .btn.primary:hover:not(:disabled){background:#000;border-color:#000}
+        @media (prefers-color-scheme: dark){.btn.primary{background:#f3f4f6;border-color:#f3f4f6;color:#111827}.btn.primary:hover:not(:disabled){background:#fff;border-color:#fff}}
         .btn.dashed{border-style:dashed}
         .btn:disabled{opacity:.45;cursor:default}
         .big{height:44px;border-radius:10px;font-size:14px}
@@ -2674,15 +2692,16 @@ module CN
       </head>
       <body>
       <header>
-        <div><div class="title">Assemblage scans</div><div class="sub" id="modelName"></div></div>
+        <span class="logo"><svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 30 52 40 32 50 12 40Z" fill="#86efac"/><path d="M12 40 32 50v7L12 47Z" fill="#16a34a"/><path d="M32 50 52 40v7L32 57Z" fill="#118a3c"/><path d="M21 45.2 26 47.7V54l-5-2.5Z" fill="#fff"/><path d="M32 21 52 31 32 41 12 31Z" fill="#fde68a"/><path d="M12 31 32 41v7L12 38Z" fill="#f59e0b"/><path d="M32 41 52 31v7L32 48Z" fill="#d48806"/><path d="M32 12 52 22 32 32 12 22Z" fill="#ddd6fe"/><path d="M12 22 32 32v7L12 29Z" fill="#7c3aed"/><path d="M32 32 52 22v7L32 39Z" fill="#6527c9"/><path d="M32 3 52 13 32 23 12 13Z" fill="#bcd5ff"/><path d="M12 13 32 23v7L12 20Z" fill="#1f6feb"/><path d="M32 23 52 13v7L32 30Z" fill="#174ea6"/></svg></span>
+        <div class="hdtxt"><div class="title">OC<sup>3</sup> <em>Logements</em></div><div class="sub">Assemblage scans · <span id="modelName"></span></div></div>
         <button type="button" class="iconbtn" data-cmd="help" aria-label="Aide" title="Mode d'emploi" id="helpBtn"></button>
       </header>
       <nav aria-label="Étapes">
-        <button type="button" data-cmd="tab" data-tab="import"><span class="num" id="n-import">1</span>Importer</button>
-        <button type="button" data-cmd="tab" data-tab="relier"><span class="num" id="n-relier">2</span>Relier</button>
-        <button type="button" data-cmd="tab" data-tab="ajuster"><span class="num" id="n-ajuster">3</span>Ajuster</button>
-        <button type="button" data-cmd="tab" data-tab="controle"><span class="num" id="n-controle">4</span>Contrôler</button>
-        <button type="button" data-cmd="tab" data-tab="envoyer"><span class="num" id="n-envoyer">5</span>Envoyer</button>
+        <button type="button" data-cmd="tab" data-tab="import" style="--c:#22c55e"><span class="num" id="n-import"><span>1</span></span>Importer</button>
+        <button type="button" data-cmd="tab" data-tab="relier" style="--c:#fbbf24"><span class="num" id="n-relier"><span>2</span></span>Relier</button>
+        <button type="button" data-cmd="tab" data-tab="ajuster" style="--c:#a78bfa"><span class="num" id="n-ajuster"><span>3</span></span>Ajuster</button>
+        <button type="button" data-cmd="tab" data-tab="controle" style="--c:#60a5fa"><span class="num" id="n-controle"><span>4</span></span>Contrôler</button>
+        <button type="button" data-cmd="tab" data-tab="envoyer" style="--c:#f8fafc"><span class="num" id="n-envoyer"><span>5</span></span>Envoyer</button>
       </nav>
       <main>
         <div class="pane" id="p-import">
@@ -2929,12 +2948,15 @@ module CN
         $('modelName').textContent = S.model;
         ['import', 'relier', 'ajuster', 'controle', 'envoyer'].forEach(function(t, i){
           var on = TAB === t;
-          document.querySelector('nav [data-tab="' + t + '"]').className = on ? 'on' : '';
+          var done = S.done[t] && !on;
+          document.querySelector('nav [data-tab="' + t + '"]').className = on ? 'on' : (done ? 'done' : '');
           $('p-' + t).className = 'pane' + (on ? ' on' : '');
-          var n = $('n-' + t), done = S.done[t] && !on;
+          var n = $('n-' + t);
           n.className = 'num' + (done ? ' done' : '');
-          n.innerHTML = done ? svg(P.check, 10, 3.5) : String(i + 1);
+          n.innerHTML = '<span>' + (done ? svg(P.check, 11, 3.6) : String(i + 1)) + '</span>';
         });
+        // filet des sections : couleur de l'étape en cours (couleurs du logo)
+        document.querySelector('main').style.setProperty('--c2', {import: '#16a34a', relier: '#f59e0b', ajuster: '#7c3aed', controle: '#1f6feb', envoyer: 'var(--fg)'}[TAB]);
         renderImport(); renderRelier(); renderAjuster(); renderControle(); renderEnvoyer(); renderFooter();
         $('toast').textContent = S.status || '';
       }
