@@ -165,6 +165,9 @@ const ctx = {
   oublierEmprise: (b) => carte.oublierEmprise(b),
   proximite: (b) => (carte ? carte.poisAutour(b) : Promise.resolve(null)),
   exporter: (o) => ouvrirExport(o),
+  nbFiltres: () => nbFiltresActifs(etat.filtres),
+  ouvrirFiltres: () => afficherFiltres(true),
+  effacerFiltres: () => effacerFiltres(),
   /** Après connexion (ou double authentification) : données du nouveau rôle, puis page de retour. */
   async apresConnexion(retour = '') {
     await store.recharger();
@@ -294,7 +297,7 @@ function renderListeVue() {
 function rafraichir() {
   etat.res = filtrer(store, etat.filtres);
   const r = etat.res;
-  majCompteurs($('#filtres'), { ...r.compteStatuts, ...r.compteOccupation });
+  majCompteurs($('#filtres'), { ...r.compteStatuts, ...r.compteOccupation, ...r.compteProprietaires });
   majNbPanneau($('#filtres'), etat.filtres);
   if ($('#dlgFiltres').open) majPanneau($('#dlgFiltres'), etat.filtres, r.logements.length);
   carte?.setData(r);
@@ -321,8 +324,13 @@ function rafraichir() {
   // légende de la carte (sert aussi de filtre rapide)
   $('#legende').innerHTML = '<div class="lg-t">Statut PMR</div>' + STATUTS.map((s) => `<button type="button" class="${etat.filtres.statuts.has(s.id) ? '' : 'off'}" data-statut="${s.id}" title="Afficher / masquer : ${esc(s.label)}" aria-pressed="${etat.filtres.statuts.has(s.id)}"><span class="sw-c" style="background:${s.color}"></span><span class="lg-l">${esc(s.label)}</span><b>${r.compte[s.id]}</b></button>`).join('');
 
-  // la fiche bâtiment ouverte reflète les filtres (logements grisés)
+  // la fiche bâtiment ouverte reflète les filtres (logements grisés) ; « Mes biens » suit les mêmes filtres
   if (panneauOuvert() && $('#panel').dataset.type === 'fiche' && /^#\/b\/[^/]+$/.test(location.hash)) router();
+  else if (panneauOuvert() && location.hash.startsWith('#/mes-biens')) {
+    const defil = $('#panel-content').scrollTop;
+    router();
+    $('#panel-content').scrollTop = defil;
+  }
 }
 
 function dessinerFiltres() {

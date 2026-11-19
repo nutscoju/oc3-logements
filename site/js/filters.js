@@ -1,5 +1,5 @@
 // Filtres : ils pilotent à la fois la carte et la liste.
-// Barre latérale : loyer, occupation, statut PMR, bouton « Tous les filtres ».
+// Barre latérale : loyer, occupation, statut PMR, propriétaire, bouton « Tous les filtres ».
 // Grand panneau : filtres généraux et critères d'accessibilité (bâtiment / logement).
 import { STATUTS, OCCUPATIONS, OCCUPATION, compterOccupation, niveauNom, niveauxDe, norm, cmp, compter, POI_CATS } from './model.js';
 import { esc, pastillePoi, icon, debounce } from './ui.js';
@@ -34,6 +34,7 @@ export function filtresVides() {
     q: '', statuts: new Set(STATUTS.map((s) => s.id)), type: '', ville: '', etage: '', scan: '',
     loyer: { min: null, max: null }, // null = pas de borne : aucun filtre de loyer à l'ouverture
     occupation: new Set(OCCUPATIONS.map((o) => o.id)), // disponible et occupé cochés à l'ouverture
+    proprietaires: new Set(), // propriétaires décochés (clé : id d'entreprise, « particulier » ou « aucun ») ; vide = tous
     exclus: new Set(), // critères d'accessibilité décochés : tout est coché au départ
   };
 }
@@ -44,7 +45,19 @@ export function nbFiltresPanneau(f) {
   return (f.q ? 1 : 0) + ['type', 'ville', 'etage', 'scan'].filter((k) => f[k] !== '').length + f.exclus.size;
 }
 export function nbFiltresActifs(f) {
-  return nbFiltresPanneau(f) + (f.statuts.size < STATUTS.length ? 1 : 0) + (loyerBorne(f) ? 1 : 0) + (f.occupation.size < OCCUPATIONS.length ? 1 : 0);
+  return nbFiltresPanneau(f) + (f.statuts.size < STATUTS.length ? 1 : 0) + (loyerBorne(f) ? 1 : 0) + (f.occupation.size < OCCUPATIONS.length ? 1 : 0) + (f.proprietaires.size ? 1 : 0);
+}
+
+/** Propriétaires présents parmi les logements visibles : particuliers, entreprises (par nom), sans propriétaire. */
+export const cleProprietaire = (l) => l.proprietaire?.cle || 'aucun';
+export function proprietairesDe(logements) {
+  const m = new Map();
+  for (const l of logements) {
+    const p = l.proprietaire || { cle: 'aucun', type: 'aucun' };
+    if (!m.has(p.cle)) m.set(p.cle, { cle: p.cle, type: p.type, label: p.type === 'entreprise' ? p.nom : p.type === 'particulier' ? 'Particuliers' : 'Sans propriétaire' });
+  }
+  const ordre = { particulier: 0, entreprise: 1, aucun: 2 };
+  return [...m.values()].sort((a, b) => ordre[a.type] - ordre[b.type] || cmp(a.label, b.label));
 }
 
 /** Bornes du curseur de loyer (arrondies à 50 €), d'après les logements renseignés. */
@@ -60,12 +73,13 @@ export function filtrer(store, f) {
   const q = norm(f.q).trim();
   const motsQ = q ? q.split(/\s+/) : [];
   const ex = f.exclus;
-  const filtreLogement = f.statuts.size < STATUTS.length || f.occupation.size < OCCUPATIONS.length || f.etage !== '' || f.scan !== '' || loyerBorne(f) || exclusionsDe('logement', ex) > 0;
+  const filtreLogement = f.statuts.size < STATUTS.length || f.occupation.size < OCCUPATIONS.length || f.proprietaires.size > 0 || f.etage !== '' || f.scan !== '' || loyerBorne(f) || exclusionsDe('logement', ex) > 0;
   const parBatiment = new Map();
   const batiments = [];
   const logements = [];
   const tousStatuts = []; // mêmes filtres sauf le statut : sert aux compteurs des cases de statut
   const toutesOcc = []; // mêmes filtres sauf l'occupation : compteurs des cases d'occupation
+  const tousProp = []; // mêmes filtres sauf le propriétaire : compteurs des cases de propriétaire
 
   for (const b of store.batiments) {
     if (f.type && b.type !== f.type) continue;
@@ -89,9 +103,11 @@ export function filtrer(store, f) {
     });
     const okStatut = (l) => f.statuts.has(l.statut);
     const okOcc = (l) => !l.occupation || f.occupation.has(l.occupation); // non renseignée : toujours affiché
-    tousStatuts.push(...base.filter(okOcc));
-    toutesOcc.push(...base.filter(okStatut));
-    const ls = base.filter((l) => okStatut(l) && okOcc(l));
+    const okProp = (l) => !f.proprietaires.has(cleProprietaire(l));
+    tousStatuts.push(...base.filter((l) => okOcc(l) && okProp(l)));
+    toutesOcc.push(...base.filter((l) => okStatut(l) && okProp(l)));
+    tousProp.push(...base.filter((l) => okStatut(l) && okOcc(l)));
+    const ls = base.filter((l) => okStatut(l) && okOcc(l) && okProp(l));
     const total = store.logementsDe(b.id).length;
     const videOk = total === 0 && !filtreLogement && (!motsQ.length || motsQ.every((m) => texteB.includes(m)));
     if (ls.length || videOk) {
@@ -100,7 +116,12 @@ export function filtrer(store, f) {
       logements.push(...ls);
     }
   }
-  return { batiments, logements, parBatiment, compte: compter(logements), compteStatuts: compter(tousStatuts), compteOccupation: compterOccupation(toutesOcc) };
+  return { batiments, logements, parBatiment, compte: compter(logements), compteStatuts: compter(tousStatuts), compteOccupation: compterOccupation(toutesOcc), compteProprietaires: compterProprietaires(tousProp) };
+}
+function compterProprietaires(ls) {
+  const c = {};
+  for (const l of ls) { const k = `p:${cleProprietaire(l)}`; c[k] = (c[k] || 0) + 1; }
+  return c;
 }
 
 // ---------------------------------------------------------------- barre latérale : loyer, occupation, statut, bouton du panneau
@@ -110,6 +131,7 @@ export function renderFiltres(el, store, f, onChange, { ouvrirPanneau } = {}) {
   const bornes = bornesLoyer(store);
   const tous = f.statuts.size === STATUTS.length;
   const vMin = f.loyer.min ?? bornes?.min, vMax = f.loyer.max ?? bornes?.max;
+  const props = proprietairesDe(store.logements);
 
   el.innerHTML = `
     ${bornes ? `<div class="sec" data-loyer>
@@ -128,6 +150,10 @@ export function renderFiltres(el, store, f, onChange, { ouvrirPanneau } = {}) {
       <div class="sec-h"><span>Statut PMR</span><button type="button" class="link" data-tous>${tous ? 'Tout désélectionner' : 'Tout sélectionner'}</button></div>
       <ul class="checklist">${STATUTS.map((s) => `<li><label class="chk"><input type="checkbox" data-statut="${s.id}"${f.statuts.has(s.id) ? ' checked' : ''}><span class="sw-c" style="background:${s.color}"></span><span class="t">${esc(s.label)}</span><span class="n" data-n="${s.id}"></span></label></li>`).join('')}</ul>
     </div>
+    ${props.length > 1 ? `<div class="sec">
+      <div class="sec-h"><span>Propriétaire</span><button type="button" class="link" data-tous-prop>${f.proprietaires.size ? 'Tout sélectionner' : 'Tout désélectionner'}</button></div>
+      <ul class="checklist">${props.map((p) => `<li><label class="chk"><input type="checkbox" data-prop="${esc(p.cle)}"${f.proprietaires.has(p.cle) ? '' : ' checked'}>${icon(p.type === 'entreprise' ? 'building' : p.type === 'particulier' ? 'user' : 'help', 15)}<span class="t">${esc(p.label)}</span><span class="n" data-n="p:${esc(p.cle)}"></span></label></li>`).join('')}</ul>
+    </div>` : ''}
     <div class="sec">
       <button type="button" class="tf-btn" data-panneau>${icon('filter', 18)}<span class="grow"><b>Tous les filtres</b><span class="meta">Général et accessibilité du bâtiment et du logement</span></span><span class="tf-n" data-nbp hidden></span></button>
     </div>`;
@@ -159,6 +185,13 @@ export function renderFiltres(el, store, f, onChange, { ouvrirPanneau } = {}) {
     appliquer();
   };
   el.onchange = (e) => {
+    const pr = e.target.closest('[data-prop]');
+    if (pr) {
+      if (pr.checked) f.proprietaires.delete(pr.dataset.prop); else f.proprietaires.add(pr.dataset.prop);
+      el.querySelector('[data-tous-prop]').textContent = f.proprietaires.size ? 'Tout sélectionner' : 'Tout désélectionner';
+      onChange();
+      return;
+    }
     const o = e.target.closest('[data-occ]');
     if (o) {
       if (o.checked) f.occupation.add(o.dataset.occ); else f.occupation.delete(o.dataset.occ);
@@ -178,6 +211,14 @@ export function renderFiltres(el, store, f, onChange, { ouvrirPanneau } = {}) {
       el.querySelector('[data-lmin]').value = bornes.min;
       el.querySelector('[data-lmax]').value = bornes.max;
       majLoyer();
+      onChange();
+      return;
+    }
+    if (e.target.closest('[data-tous-prop]')) {
+      const tout = f.proprietaires.size === 0;
+      f.proprietaires = new Set(tout ? props.map((p) => p.cle) : []);
+      el.querySelectorAll('[data-prop]').forEach((c) => (c.checked = !tout));
+      e.target.closest('[data-tous-prop]').textContent = tout ? 'Tout sélectionner' : 'Tout désélectionner';
       onChange();
       return;
     }

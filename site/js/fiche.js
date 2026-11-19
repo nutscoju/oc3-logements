@@ -154,7 +154,7 @@ export function ficheLogement(el, l, b, ctx, { scan: scanDirect = false } = {}) 
         </div>
       </div>
       <div class="h2-row"><h2>${esc(titreLogement(l, b))}</h2>${tagOccupation(l.occupation)}${dl.complet && !l.publie ? '<span class="pub" title="Visible seulement du propriétaire et des admins">Brouillon</span>' : ''}</div>
-      <div class="meta">${esc(b.adresse?.label || '')}${dl.complet && l.organisationNom ? ` · ${esc(l.organisationNom)}` : ''}</div>
+      <div class="meta">${esc(b.adresse?.label || '')}${dl.complet && l.organisationNom ? ` · ${esc(l.organisationNom)}` : l.proprietaire?.type === 'entreprise' ? ` · ${esc(l.proprietaire.nom)}` : l.proprietaire?.type === 'particulier' ? ' · Propriétaire particulier' : ''}</div>
     </div>
     <dl class="facts">
       <div><dt>Statut</dt><dd>${chip(l.statut, { small: true })}</dd></div>

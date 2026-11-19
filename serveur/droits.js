@@ -39,6 +39,12 @@ export function vueLogement(q, l, b, orgs) {
   o.occupation = l.occupation || null;
   o.publie = !!l.publie;
   o.majLe = date(l.maj_le) || o.majLe || '';
+  // propriétaire visible de tous (filtre de la carte) : nom d'une entreprise, jamais celui d'un particulier
+  const orgId = l.organisation_id || b.organisation_id;
+  const org = orgId && orgs ? orgs.get(orgId) : null;
+  o.proprietaire = !org ? { cle: 'aucun', type: 'aucun', nom: '' }
+    : org.type === 'entreprise' ? { cle: org.id, type: 'entreprise', nom: org.nom }
+      : { cle: 'particulier', type: 'particulier', nom: '' };
   if (d.complet) {
     const org = l.organisation_id || b.organisation_id;
     o.organisationId = org || null;

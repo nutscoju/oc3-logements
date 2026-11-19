@@ -347,8 +347,11 @@ export function pageMesBiens(el, ctx) {
   const orgAdmin = moi.role === 'admin' && moi.organisation ? moi.organisation.id : null;
   const tout = moi.role === 'admin' && (!orgAdmin || location.hash.includes('tout=1'));
   const aMoi = (x) => !orgAdmin || tout || x.organisationId === orgAdmin;
-  const mesL = s.logements.filter((l) => l._droits?.complet && aMoi(l));
-  const idsB = new Set([...s.batiments.filter((b) => b._droits?.complet && aMoi(b)).map((b) => b.id), ...mesL.map((l) => l.batimentId)]);
+  // mêmes filtres que la carte (loyer, occupation, statut, propriétaire, critères…)
+  const nbF = ctx.nbFiltres();
+  const tousMesL = s.logements.filter((l) => l._droits?.complet && aMoi(l));
+  const mesL = nbF ? tousMesL.filter((l) => ctx.logementsFiltres(l.batimentId).has(l.id)) : tousMesL;
+  const idsB = new Set([...(nbF ? [] : s.batiments.filter((b) => b._droits?.complet && aMoi(b)).map((b) => b.id)), ...mesL.map((l) => l.batimentId)]);
   const bats = s.batiments.filter((b) => idsB.has(b.id)).sort((a, b) => cmp(nomBatiment(a), nomBatiment(b)));
   const nPub = mesL.filter((l) => l.publie).length, nDispo = mesL.filter((l) => l.occupation === 'disponible').length;
   const nVisibles = mesL.filter((l) => l.publie && l.occupation === 'disponible').length;
@@ -358,9 +361,11 @@ export function pageMesBiens(el, ctx) {
       <div class="row wrap">
         <a class="btn primary sm" href="#/b/nouveau">${icon('plus', 14, 2.2)}<span>Nouveau bâtiment</span></a>
         <a class="btn sm" href="#/l/nouveau">${icon('plus', 14, 2.2)}<span>Nouveau logement</span></a>
+        <button type="button" class="btn sm${nbF ? ' on' : ''}" data-a="filtres">${icon('filter', 14)}<span>Filtres</span>${nbF ? `<span class="tf-n">${nbF}</span>` : ''}</button>
         <span class="meta small grow">${nVisibles} logement${nVisibles > 1 ? 's' : ''} visible${nVisibles > 1 ? 's' : ''} du public (publié et disponible).</span>
         ${orgAdmin ? `<span class="seg-mini"><a class="${tout ? '' : 'on'}" href="#/mes-biens">${esc(moi.organisation.nom)}</a><a class="${tout ? 'on' : ''}" href="#/mes-biens?tout=1">Tous les biens</a></span>` : ''}
       </div>
+      ${nbF ? `<div class="info-line">${icon('filter', 15)}<span>Filtres actifs : ${mesL.length} logement${mesL.length > 1 ? 's' : ''} sur ${tousMesL.length}. <button type="button" class="link" data-a="sans-filtres">Réinitialiser les filtres</button></span></div>` : ''}
       ${bats.length ? bats.map((b) => {
         const ls = mesL.filter((l) => l.batimentId === b.id).sort((x, y) => (y.etage || 0) - (x.etage || 0) || cmp(x.porte, y.porte));
         return `<section class="bien-b">
@@ -372,10 +377,12 @@ export function pageMesBiens(el, ctx) {
               <span class="bien-a"><button type="button" class="btn sm" data-publier="${esc(l.id)}">${l.publie ? 'Dépublier' : 'Publier'}</button><a class="iconbtn ghost sm" href="#/l/${esc(l.id)}/modifier" title="Modifier" aria-label="Modifier">${icon('edit', 15)}</a></span></div>`).join('')}</div>`
             : '<div class="meta small">Aucun logement.</div>'}
         </section>`;
-      }).join('') : '<div class="empty">Aucun bien pour l’instant. Créer un bâtiment, ou demander à un administrateur de vous rattacher à vos biens existants.</div>'}
+      }).join('') : (nbF ? '<div class="empty">Aucun de vos biens ne correspond aux filtres.</div>' : '<div class="empty">Aucun bien pour l’instant. Créer un bâtiment, ou demander à un administrateur de vous rattacher à vos biens existants.</div>')}
       <section class="corbeille" data-corbeille><div class="sh">Corbeille</div><div class="meta">Chargement…</div></section>
     </div>`;
   brancherFermer(el, ctx);
+  el.querySelector('[data-a="filtres"]')?.addEventListener('click', () => ctx.ouvrirFiltres());
+  el.querySelector('[data-a="sans-filtres"]')?.addEventListener('click', () => ctx.effacerFiltres());
   el.querySelectorAll('[data-publier]').forEach((b) => b.addEventListener('click', async () => {
     const l = s.getLogement(b.dataset.publier);
     b.disabled = true;
